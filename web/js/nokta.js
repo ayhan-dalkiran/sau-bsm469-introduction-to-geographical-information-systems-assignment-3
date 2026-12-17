@@ -127,8 +127,14 @@ let vurgu = null;
 const stiller = {};
 const cizgi = (renk, en, z, kesik) => new ol.style.Style({ zIndex: z, stroke: new ol.style.Stroke({
   color: renk, width: en, lineCap: 'round', lineJoin: 'round', lineDash: kesik ? [0.1, en + 4] : undefined }) });
+// A route's end is drawn with the services' own style, copied with a zIndex above every line's.
+const hedefStilleri = new Map();
+function hedefStili(s) {
+  if (!hedefStilleri.has(s)) { const k = s.clone(); k.setZIndex(10); hedefStilleri.set(s, k); }
+  return hedefStilleri.get(s);
+}
 function yolStili(f, res) {
-  if (f.get('tur') === 'hedef') return hizmetStili(f, res);
+  if (f.get('tur') === 'hedef') return hedefStili(hizmetStili(f, res));
   const alt = f.get('alt'), kesik = f.get('tur') === 'dis';
   const kip = alt === vurgu ? 'vurgu' : alt === ARAMA || sayfa.harita.altlar.has(alt) ? 'secili' : 'diger';
   return stiller[kip + kesik] ??= {
@@ -137,7 +143,8 @@ function yolStili(f, res) {
     diger: [cizgi('#ffffff', 5, 1, kesik), cizgi('#3c4043', 2, 2, kesik)],
   }[kip];
 }
-const yolKatmani = new ol.layer.Vector({ source: yolKaynagi, zIndex: 4, style: yolStili });
+// Under the services layer (3), so service points stay on top of the lines.
+const yolKatmani = new ol.layer.Vector({ source: yolKaynagi, zIndex: 2.5, style: yolStili });
 
 // One Dijkstra from the clicked place, then for every subcategory within 15 minutes on the card its nearest access
 // point and the walk to it. Fast (milliseconds): it runs again whenever the map shown changes.
