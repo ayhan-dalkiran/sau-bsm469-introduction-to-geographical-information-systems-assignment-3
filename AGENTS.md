@@ -40,8 +40,8 @@ started unasked: the QGIS project for the report's maps, the Turkish report, the
   every browser test.
 - **Nothing the user places in the what-if tool is written to the database.** It stays in the page; "GeoJSON indir"
   is the only export.
-- **Git:** the folder is a git repository (branch `main`, no remote). Commit only when the user asks, and don't add a
-  remote or push unless asked. Never commit what `.gitignore` leaves out (see Git below).
+- **Git:** the folder is a git repository (branch `main`, SHA-256 object format, no remote). Commit only when the
+  user asks, and don't add a remote or push unless asked. Never commit what `.gitignore` leaves out (see Git below).
 - **Language:** Turkish on the web page (labels, notes, number format `tr-TR`). English in code comments, scripts,
   README and this file.
 - **Shell:**
