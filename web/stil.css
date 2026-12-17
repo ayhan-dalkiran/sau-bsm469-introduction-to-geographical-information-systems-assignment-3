@@ -111,11 +111,13 @@ td.artis span { display: block; font-size: 11px; color: var(--kazanc-yazi); }
 #noktaKutu[hidden] { display: none; }
 #noktaIcerik { min-height: 0; overflow-y: auto; font-size: 13px; }
 #noktaIcerik .not { margin: 0; }
+#noktaYolNot:empty { display: none; }
 #noktaIcerik .gruplar { columns: 2; column-gap: 22px; }
 #noktaIcerik .kutu { break-inside: avoid; margin-bottom: 4px; }
 #noktaIcerik .grup { margin-top: 4px; font-weight: 600; font-size: 12px; color: var(--ink-2); }
 #noktaIcerik .satir { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; }
 #noktaIcerik .satir.secili { font-weight: 600; }
+#noktaIcerik .satir.vurgu { color: #c5221f; }   /* its route is drawn in red (nokta.js) */
 #noktaArama { margin-bottom: 4px; }
 #noktaIcerik .dk { font-variant-numeric: tabular-nums; white-space: nowrap; }
 #noktaIcerik .dk.yok { color: var(--ink-3); }

@@ -40,6 +40,12 @@ function dizinYukle() {
     hata = false;
   }).catch(() => { hata = true; yukleniyor = null; });   // the next letter typed tries again
 }
+// The index's services, for the routes from a clicked place (nokta.js): {alt, ad, x, y, giris ...}.
+export async function hizmetNoktalari() {
+  await dizinYukle();
+  if (!dizin) throw new Error('arama dizini alınamadı');
+  return dizin.filter(o => o.tur === 'hizmet');
+}
 // Categories come from the page's own tree, so they can be found before the index has arrived.
 const kategoriSatirlari = () => kategoriler.flatMap(k => [
   { tur: 'kategori', kod: k.kod, alt: null, ad: k.ad, alt2: 'Kategori' },
@@ -132,7 +138,7 @@ function yerIsaretle(o) {
   adresYaz();
 }
 // Where a found thing is reached, in EPSG:5255: a service's access points (a park's edge ...), else the point itself.
-function erisimNoktalari(o) {
+export function erisimNoktalari(o) {
   if (!o.giris) return [TM.from3857(o.x, o.y)];
   const s = o.giris.split(' ').map(Number), p = [];
   for (let i = 0; i < s.length; i += 2) p.push([s[i], s[i + 1]]);

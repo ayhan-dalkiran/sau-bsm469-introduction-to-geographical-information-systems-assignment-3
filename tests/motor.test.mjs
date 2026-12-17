@@ -46,6 +46,36 @@ test('snap and Dijkstra on a tiny network', () => {
   assert.equal(e.snap(250, -2000), null, 'nothing within 1,200 m');
 });
 
+test('reachFrom, pathTo and costTo on a tiny network', () => {
+  // a 400 m street west-east and a 300 m one going north from its middle
+  const m = { cell: 25, width: 40, height: 40, width100: 10, height100: 10, vertices: 4, edges: 3, speed: 80,
+              max_minutes: 15, reach: 80, sample: 10, origin: [0, 0] };
+  const xy = new Float32Array([100, -500, 300, -500, 500, -500, 300, -200]), uv = new Uint32Array([0, 1, 1, 2, 1, 3]);
+  const e = new Engine(m, xy, uv, new Uint8Array(100), new Float32Array(0), null);
+  assert.deepEqual(e.reachFrom(250, -700), [], 'no street within reach');
+  // (460, -530) lies in cell (row 21, column 18); the street's samples every 10 m lie in row 20
+  const snaps = e.reachFrom(460, -530);
+  e.dijkstra(snaps);
+  let want = Infinity;   // to node 2 (500, -500): centre to centre to a sample's cell, then along the street
+  for (let sx = 300; sx <= 500; sx += 10) {
+    const off = Math.hypot(1, Math.floor(sx / 25) - 18) * 25;
+    if (off <= 80) want = Math.min(want, off + 500 - sx);
+  }
+  assert.ok(Math.abs(e.newCost[2] - want) < 1e-6, `${e.newCost[2]} vs ${want}`);
+  // the walk to node 3 starts at a sample and costs its straight part plus its length
+  const p = e.pathTo(snaps, 3), s = snaps.find(s => s.px === p[0][0] && s.py === p[0][1]);
+  assert.deepEqual(p.at(-1), [300, -200]);
+  let n = s.off;
+  for (let i = 1; i < p.length; i++) n += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+  assert.ok(Math.abs(n - e.newCost[3]) < 1e-6, `path ${n} m, cost ${e.newCost[3]} m`);
+  const t = e.costTo(e.snap(320, -260));   // 20 m east of the north street, 240 m up it (its end is a dead end)
+  assert.equal(t.node, 1);
+  assert.ok(Math.abs(t.cost - (e.newCost[1] + 240 + 20)) < 1e-6);
+  e.dijkstra(snaps, 100);
+  assert.equal(e.newCost[3], Infinity, 'not beyond maxM');
+  assert.equal(e.pathTo(snaps, 3), null);
+});
+
 async function engine() {
   const read = n => fs.readFileSync(new URL(n, DATA));
   return Engine.load(async n => { const b = read(n); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); },
@@ -88,5 +118,36 @@ test('patch() agrees with a full recomputation', { skip: !haveData && 'no web/da
       const want = after.people[id][t] - before.people[id][t];
       assert.ok(Math.abs(g[t] - want) < 1e-6 * Math.max(1, before.people[id][t]), `${code} district ${id}: ${g[t]} vs ${want}`);
     }
+  }
+});
+
+test('reachFrom() gives the time of the maps, and pathTo() walks the cost it reports', { skip: !haveData && 'no web/data/' }, async () => {
+  const e = await engine(), m = e.m;
+  for (const code of ['eczane', 'otobus', 'park']) {
+    const c = await e.costs(code), map = e.surface([], c).minutes;
+    let n = 0, seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    while (n < 300) {
+      const R = Math.floor(rnd() * m.height), C = Math.floor(rnd() * m.width);
+      const q = e.popIdx[(R >> 2) * m.width100 + (C >> 2)];
+      if (q < 0) continue;
+      // anywhere in the cell: the time is the cell's
+      const snaps = e.reachFrom((C + rnd()) * m.cell, -(R + rnd()) * m.cell);
+      let best = Infinity;
+      for (const s of snaps) best = Math.min(best, s.off + Math.min(s.d + c[e.uv[2 * s.edge]], s.L - s.d + c[e.uv[2 * s.edge + 1]]));
+      const t = map[16 * q + 4 * (R & 3) + (C & 3)], own = best / m.speed;
+      if (t < 0) { assert.ok(!(own <= m.max_minutes), `${code} (${R}, ${C}): over 15 on the map, ${own} here`); continue; }
+      assert.ok(Math.abs(own - t) < 1e-4, `${code} (${R}, ${C}): ${t} min on the map, ${own} here`);
+      n++;
+    }
+  }
+  // the walk pathTo() returns is as long as the cost Dijkstra gives its end
+  const snaps = e.reachFrom(...e.toOff(...TM.fwd(32.85412, 39.92077)));
+  e.dijkstra(snaps);
+  for (const w of e.touched) {   // every node reached (some are joined by segments of length 0)
+    const p = e.pathTo(snaps, w), s = snaps.find(s => s.px === p[0][0] && s.py === p[0][1]);
+    let len = s.off;
+    for (let i = 1; i < p.length; i++) len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+    assert.ok(Math.abs(len - e.newCost[w]) < 0.01, `node ${w}: path ${len} m, cost ${e.newCost[w]} m`);
   }
 });

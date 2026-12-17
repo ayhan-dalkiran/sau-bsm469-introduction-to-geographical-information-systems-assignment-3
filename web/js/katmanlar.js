@@ -118,9 +118,9 @@ const isaret = kod => isaretler[kod] ??= new ol.style.Style({ image: new ol.styl
     '<circle cx="12" cy="12" r="11" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>' +
     `<g transform="translate(5 5) scale(0.9333)" fill="#1f1f1f">${ikonYolu(kod)}</g></svg>`),
   width: 24, height: 24 }) });
+export const hizmetStili = (f, res) => res > IKON_RES ? hizmetStil : isaret(f.get('alt_kod'));
 // Its source is the chosen chips' services or a search's results (harita.js).
-export const hizmetler = new ol.layer.Vector({ minZoom: 11, zIndex: 3,
-  style: (f, res) => res > IKON_RES ? hizmetStil : isaret(f.get('alt_kod')) });
+export const hizmetler = new ol.layer.Vector({ minZoom: 11, zIndex: 3, style: hizmetStili });
 // The services of some subcategories (WFS GeoJSON, filtered on the server with CQL), fetched once per choice and kept.
 const hizmetKaynaklari = {};
 export function hizmetKaynagi(altlar) {

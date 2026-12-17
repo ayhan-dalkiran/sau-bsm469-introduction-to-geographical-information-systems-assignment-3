@@ -264,9 +264,9 @@ export class Engine {
     return best && bestD <= maxDist ? best : null;
   }
 
-  /** Multi-source Dijkstra from snapped points, up to 1,200 m. Fills this.newCost (reset on the next call). */
-  dijkstra(snaps) {
-    const nc = this.newCost, maxM = this.maxM, { uv, adjOff, adjNb, adjEdge, len } = this;
+  /** Multi-source Dijkstra from snapped points, up to maxM (1,200 m). Fills this.newCost (reset on the next call). */
+  dijkstra(snaps, maxM = this.maxM) {
+    const nc = this.newCost, { uv, adjOff, adjNb, adjEdge, len } = this;
     for (const i of this.touched) nc[i] = Infinity;
     const touched = this.touched = [];
     const heap = new Heap();
@@ -286,6 +286,86 @@ export class Engine {
       }
     }
     return touched.length;
+  }
+
+  /** How step 8's raster reaches the street from a place (x, y offsets), as surface() does: from the centre of the
+      place's 25 m cell straight to the centre of a cell within REACH that holds a street sample (every m.sample
+      metres), then along the street from that sample. As snaps {edge, d, L, off (the straight part, centre to
+      centre), px, py (the sample)}, per segment the best sample for each of its two ends; none if no street is within
+      REACH. Pass them to dijkstra(): a walk to any node then costs what the raster would give the place. */
+  reachFrom(x, y) {
+    const { xy, uv, len } = this, C = this.m.cell, reach = this.m.reach, snaps = [], stamp = ++this.stamp;
+    const R0 = Math.floor(-y / C), C0 = Math.floor(x / C), cx = (C0 + 0.5) * C, cy = -(R0 + 0.5) * C, pad = reach + C;
+    for (let br = this.brow(cy + pad), br1 = this.brow(cy - pad); br <= br1; br++)
+    for (let bc = this.bcol(cx - pad), bc1 = this.bcol(cx + pad); bc <= bc1; bc++) {
+      const b = br * this.bw + bc;
+      for (let k = this.bOff[b]; k < this.bOff[b + 1]; k++) {
+        const e = this.bEdges[k];
+        if (this.edgeStamp[e] === stamp) continue;
+        this.edgeStamp[e] = stamp;
+        const u = uv[2 * e], v = uv[2 * e + 1], L = len[e];
+        const ax = xy[2 * u], ay = xy[2 * u + 1], dx = xy[2 * v] - ax, dy = xy[2 * v + 1] - ay;
+        const nseg = Math.max(1, Math.ceil(L / this.m.sample));
+        let bu = null, bv = null;
+        for (let i = 0; i <= nseg; i++) {
+          const t = i / nseg, px = ax + t * dx, py = ay + t * dy, d = t * L;
+          const off = Math.hypot(Math.floor(-py / C) - R0, Math.floor(px / C) - C0) * C;   // as surface()'s offsets
+          if (off > reach) continue;
+          if (!bu || off + d < bu.off + bu.d) bu = { edge: e, d, L, off, px, py };
+          if (!bv || off + L - d < bv.off + bv.L - bv.d) bv = { edge: e, d, L, off, px, py };
+        }
+        if (bu) snaps.push(bu);
+        if (bv && bv !== bu) snaps.push(bv);
+      }
+    }
+    return snaps;
+  }
+
+  /** After dijkstra(snaps): the shortest walk from the snaps to node w, as offsets [[x, y], ...] from the place the
+      snap ties to the street (its px, py) to w. Followed back through this.newCost: a node's cost is its seed's or
+      a neighbour's plus the segment between them. null if w was not reached. */
+  pathTo(snaps, w) {
+    const nc = this.newCost, { xy, uv, adjOff, adjNb, adjEdge, len } = this;
+    if (!(nc[w] < Infinity)) return null;
+    const seeds = new Map();   // node -> [cost, snap], as dijkstra() seeds them
+    for (const s of snaps) for (const [i, c] of [[uv[2 * s.edge], s.off + s.d], [uv[2 * s.edge + 1], s.off + s.L - s.d]]) {
+      if (!(seeds.get(i)?.[0] <= c)) seeds.set(i, [c, s]);
+    }
+    const path = [], seen = new Set();
+    for (let n = 0; n <= this.nv; n++) {
+      path.push([xy[2 * w], xy[2 * w + 1]]);
+      seen.add(w);
+      const seed = seeds.get(w);
+      if (seed && seed[0] === nc[w]) {
+        const s = seed[1], [lx, ly] = path.at(-1);
+        if (s.px !== lx || s.py !== ly) path.push([s.px, s.py]);
+        return path.reverse();
+      }
+      // the neighbour this node was reached from: a cheaper one (the closest fit, if float sums leave no exact match);
+      // else one at the same place and cost (the graph has segments of length 0) not yet on the path
+      let best = -1, bestGap = Infinity;
+      for (let k = adjOff[w]; k < adjOff[w + 1]; k++) {
+        const v = adjNb[k], gap = Math.abs(nc[v] + len[adjEdge[k]] - nc[w]);
+        if (nc[v] < nc[w] && gap < bestGap) { bestGap = gap; best = v; }
+      }
+      if (best < 0 || bestGap > 1e-3) {
+        best = -1;
+        for (let k = adjOff[w]; k < adjOff[w + 1] && best < 0; k++) {
+          if (len[adjEdge[k]] === 0 && nc[adjNb[k]] === nc[w] && !seen.has(adjNb[k])) best = adjNb[k];
+        }
+        if (best < 0) return null;
+      }
+      w = best;
+    }
+    return null;
+  }
+
+  /** After dijkstra(snaps): walking distance to a place tied to the street by `s` (a snap): its straight distance
+      plus the cheaper way along its segment, and the segment end that way goes through. */
+  costTo(s) {
+    const nc = this.newCost, u = this.uv[2 * s.edge], v = this.uv[2 * s.edge + 1];
+    const cu = nc[u] + s.d, cv = nc[v] + s.L - s.d;
+    return cu <= cv ? { cost: s.off + cu, node: u } : { cost: s.off + cv, node: v };
   }
 
   /** Node costs to the nearest service of several published codes: the minimum, as step 8 makes a category from its
