@@ -1,0 +1,28 @@
+{
+  "name": "Ankara 15-minute walking map (PostGIS + GeoServer)",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "workspace",
+  "runServices": ["workspace", "db", "geoserver"],
+  "shutdownAction": "stopCompose",
+
+  // Same path as on the host, so Claude Code finds this project's memory and past sessions.
+  "workspaceFolder": "${localWorkspaceFolder}",
+  "mounts": [
+    "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+    "source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind",
+    "source=${localEnv:HOME}/.gitconfig,target=/home/vscode/.gitconfig-host,type=bind,readonly"
+  ],
+
+  "remoteUser": "vscode",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+  },
+  "postCreateCommand": "git config --global include.path /home/vscode/.gitconfig-host",
+
+  "customizations": {
+    "vscode": {
+      "extensions": ["anthropic.claude-code"]
+    }
+  }
+}

@@ -1,0 +1,62 @@
+# Course stack (BSM469 Webcbs lab): PostgreSQL 16 + PostGIS 3, GeoServer 2.26.2.
+# Ports are published on 127.0.0.1 only, so QGIS and the browser on the host can reach them:
+#   PostGIS   localhost:5432  (db ankara15, user gis / gis)
+#   GeoServer http://localhost:8080/geoserver  (admin / geoserver)
+#   Web page  http://localhost:8000  (python3 -m http.server 8000, run in the workspace)
+# Inside the containers, use the service names instead: db:5432 and geoserver:8080.
+
+name: ankara15
+
+services:
+  workspace:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: sleep infinity
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: gis
+      PGPASSWORD: gis
+      PGDATABASE: ankara15
+      GEOSERVER_URL: http://geoserver:8080/geoserver
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_USER: gis
+      POSTGRES_PASSWORD: gis
+      POSTGRES_DB: ankara15
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gis -d ankara15"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  geoserver:
+    image: docker.osgeo.org/geoserver:2.26.2
+    environment:
+      SKIP_DEMO_DATA: "true"
+      CORS_ENABLED: "true"
+      GEOSERVER_ADMIN_USER: admin
+      GEOSERVER_ADMIN_PASSWORD: geoserver
+    volumes:
+      - geoserver_data:/opt/geoserver_data
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  geoserver_data:

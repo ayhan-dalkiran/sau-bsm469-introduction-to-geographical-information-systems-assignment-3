@@ -1,0 +1,27 @@
+# Source data (700 MB: Geofabrik Turkey extract, WorldPop) and the pipeline's intermediate files
+/data/
+
+# What-if data, rewritten as a whole by step 8 (67 MB)
+/web/data/
+
+# Course material from the instructor, not ours to redistribute
+/docs/OdevDosyasi-*.pdf
+/Webcbs.rar
+
+# Python
+__pycache__/
+*.pyc
+
+# QGIS backups and sidecar files
+*.qgs~
+*.qgz~
+*.aux.xml
+
+# Partial downloads and logs
+*.part
+*.log
+
+# Local settings
+/.claude/settings.local.json
+.env
+.DS_Store
