@@ -245,7 +245,7 @@
         <div class="bant"><span style="background: var(--bosluk-2)"></span>25–100</div>
         <div class="bant"><span style="background: var(--bosluk-1)"></span>100+</div>
       </div>
-      <div class="not" id="boslukNot" style="margin-top:4px">Hektar başına kişi (WorldPop), yalnızca 15 dakikada hizmete ulaşamayan yerleşimde.</div>
+      <div class="not" id="boslukNot" style="margin-top:4px">Hektar başına kişi (WorldPop), yalnızca sokağa yakın olup 15 dakikada hizmete ulaşamayan yerleşimde.</div>
     </div>
     <!-- What is left uncoloured: depends on which of the two maps are on (lejantGuncelle). -->
     <div class="bos" id="renksiz"><span></span><span id="renksizMetin">15 dk'dan uzak ya da yerleşim dışı: renksiz</span></div>
@@ -267,7 +267,7 @@
   <!-- ?v=: raise it whenever one of these files changes. The server sends no caching rules, so on a plain reload a
        browser may otherwise keep an old copy that does not fit this page. -->
   <script src="ikonlar.js?v=20261217-2"></script>
-  <script src="yeni_hizmet.js?v=20261217-3"></script>
+  <script src="yeni_hizmet.js?v=20261217-4"></script>
   <script>
     const GS_ROOT = 'http://localhost:8080/geoserver';
     const WS = 'ankara15';
@@ -798,7 +798,8 @@
     }
 
     // Gap layer: the 25 m cells over 15 minutes from the chosen map (after the planned points) where people live,
-    // coloured by how densely their hectare is populated. They are exactly the cells the heatmap leaves empty.
+    // coloured by how densely their hectare is populated. Cells no street comes near (Engine.reachable) are left out: no
+    // service could ever serve them. The rest are exactly the populated cells the heatmap leaves empty.
     let boslukIzgara = null;
     const yhBosluk = izgaraKatmani(1.4, opaklik('opBosluk'), () => boslukIzgara);
     // Heatmap computed here (several chips, search results), in the bands' colours: on the published heatmaps' canvas, so
@@ -832,21 +833,22 @@
       const sure = document.getElementById('chkSure').checked, bosluk = yhBosluk.getVisible();
       document.getElementById('sureLejant').hidden = !sure;
       document.getElementById('yhBoslukLejant').hidden = !bosluk;
-      // Uncoloured: with the density layer on, every populated cell is coloured (blue or orange), so only places
-      // where nobody lives are left; with the walking-time map alone, also the populated places over 15 minutes.
+      // Uncoloured: with the density layer on, every populated cell near a street is coloured (blue or orange), so only
+      // places where nobody lives or no street comes near are left; with the walking-time map alone, also the populated
+      // places over 15 minutes.
       document.getElementById('renksiz').hidden = !sure && !bosluk;
-      document.getElementById('renksizMetin').textContent = bosluk ? 'Yerleşim dışı: renksiz'
+      document.getElementById('renksizMetin').textContent = bosluk ? "Yerleşim dışı ya da sokağa 80 m'den uzak: renksiz"
         : "15 dk'dan uzak ya da yerleşim dışı: renksiz";
     }
     yhBosluk.on('change:visible', lejantGuncelle);
     // With the walking-time map on, only the cells it leaves empty (over 15 minutes) are drawn; with it off, every
-    // populated hectare (the full density map, the same for every category).
+    // populated hectare (the full density map, the same for every category). Either way only where a street is near.
     async function boslukCiz() {
       if (!yh.motor || !yhBosluk.getVisible()) return;
       const h = harita, e = yh.motor, m = e.m, W = m.width, w100 = m.width100;
       const sureKapali = !document.getElementById('chkSure').checked, tam = sureKapali || !!h.bos;   // no heatmap: all of it
-      document.getElementById('boslukNot').textContent = tam ? 'Hektar başına kişi (WorldPop), tüm yerleşim.'
-        : 'Hektar başına kişi (WorldPop), yalnızca 15 dakikada hizmete ulaşamayan yerleşimde.';
+      document.getElementById('boslukNot').textContent = tam ? 'Hektar başına kişi (WorldPop), sokakla ulaşılabilen tüm yerleşim.'
+        : 'Hektar başına kişi (WorldPop), yalnızca sokağa yakın olup 15 dakikada hizmete ulaşamayan yerleşimde.';
       const maske = tam ? null : h.sonuc ? h.sonuc.gaps : await e.gaps(h.kod);
       if (h !== harita || sureKapali === document.getElementById('chkSure').checked) return;   // changed meanwhile
       const cv = boslukIzgara?.canvas ?? document.createElement('canvas');
@@ -854,10 +856,10 @@
       const ctx = cv.getContext('2d'), img = ctx.createImageData(W, m.height), px = new Uint32Array(img.data.buffer);
       const renk = BOSLUK_RENK.map(h => { const [r, g, b] = hexRgb(h); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; });
       const sinif = kisi => renk[kisi < 25 ? 0 : kisi < 100 ? 1 : 2];   // people per hectare
-      const d = e.district, pop = e.pop;
+      const d = e.district, pop = e.pop, ulasilir = e.reachable();
       for (let i = 0, j = 0; i < d.length; i++) {
         if (!d[i]) continue;
-        const kisi = pop[j], bit = tam ? 0xffff : maske[j];
+        const kisi = pop[j], bit = ulasilir[j] & (tam ? 0xffff : maske[j]);
         j++;
         if (kisi < 1 || !bit) continue;
         const R = Math.floor(i / w100) * 4, C = (i % w100) * 4, c = sinif(kisi);
@@ -867,8 +869,8 @@
       if (s) for (let r = 0; r < s.h; r++) for (let c = 0; c < s.w; c++) {
         const o = r * s.w + c, R = s.r0 + r, C = s.c0 + c, i100 = (R >> 2) * w100 + (C >> 2);
         if (!s.active[o] || !d[i100]) continue;
-        const kisi = pop[e.popIdx[i100]];
-        px[R * W + C] = s.after[o] < 0 && kisi >= 1 ? sinif(kisi) : 0;
+        const p = e.popIdx[i100], kisi = pop[p], yakin = ulasilir[p] & (1 << (4 * (R & 3) + (C & 3)));
+        px[R * W + C] = s.after[o] < 0 && kisi >= 1 && yakin ? sinif(kisi) : 0;
       }
       ctx.putImageData(img, 0, 0);
       boslukIzgara = { canvas: cv, c0: 0, r0: 0, w: W, h: m.height, cell: m.cell, tile: 128 };

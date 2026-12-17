@@ -315,6 +315,13 @@ the graph's vertices are stored as offsets from the raster grid's top-left corne
       return { minutes, gaps, people, ms: now() - t0 };
     }
 
+    /** Cells a walk can reach at all, as gap_<code>.bin's masks but with the reachable cells set: those within REACH of a
+        street. It is what a service at every street corner would cover, so the rest stays over 15 minutes whatever
+        services there are. Computed once. */
+    reachable() {
+      return this.reachMask ??= this.surface([], new Float32Array(this.nv)).gaps.map(g => ~g);
+    }
+
     /** Patch around the snapped points: before/after minutes for code's published costs `base`.
         Returns {c0, r0, w, h (25 m cells, aligned to 100 m cells), active (1 = within reach of a point; elsewhere
         nothing can change and nothing is computed), band (Uint8, new band 1-3 where a cell moved
