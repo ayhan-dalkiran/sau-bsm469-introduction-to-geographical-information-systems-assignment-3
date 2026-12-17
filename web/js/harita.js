@@ -2,13 +2,13 @@
 
    A map: {ad, altlar (set of the subcategories it measures), nufus() -> rows of the population table, and either kod
    (a published map: tiles) or sonuc (computed here by Engine.surface: several chips, or search results; with maliyet,
-   the node costs, for chips, and arama, the text, for a search)}. Heatmap, table, density layer, popup and the what-if
+   the node costs, for chips, and arama, the text, for a search)}. Heatmap, table, density layer, click card and the what-if
    tool all read it, so they change together, once a map is ready; the chips and the points change at once. */
 import { $, nf, sayfa, BOS_HARITA, motorYukle } from './ortak.js';
 import { altlari, kodlari, secimAdi, aktifSecim, chipleriYaz } from './kategori.js';
 import { hizmetler, hizmetKaynagi, sureGoster, hesapGoster } from './katmanlar.js';
 import { yayinNufusu, hesapNufusu, nufusTablosu } from './nufus.js';
-import { popupYenile } from './popup.js';
+import { noktaYenile } from './nokta.js';
 import { yogunlukCiz } from './yogunluk.js';
 import { planAltSecimi, planHesapla } from './yeni_hizmet.js';
 import { adresYaz } from './adres.js';
@@ -73,6 +73,6 @@ async function haritaGuncelle() {
   if (h.sonuc) hesapGoster(h.sonuc);
   sureGoster();
   nufusTablosu();
-  popupYenile();
+  noktaYenile();
   if (sayfa.ekleKipi) { planAltSecimi(); planHesapla(); } else yogunlukCiz();
 }

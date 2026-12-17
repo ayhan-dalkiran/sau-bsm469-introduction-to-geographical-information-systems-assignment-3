@@ -3,7 +3,7 @@
 
    The modules: main.js starts the page; harita.js decides the map shown; katmanlar.js holds the OpenLayers map and
    its layers; kategori.js the chips; nufus.js the population table; lejant.js the legend card; yogunluk.js the density
-   layer; popup.js the click popup; arama.js the search bar; yeni_hizmet.js the what-if tool; adres.js the page
+   layer; nokta.js the clicked place's card; arama.js the search bar; yeni_hizmet.js the what-if tool; adres.js the page
    address; izgara.js draws the engine's grids; motor.js is the engine. Each module only declares at its top level;
    main.js wires them up (their kur() functions), so modules can import each other in a circle. */
 import { Engine } from './motor.js';

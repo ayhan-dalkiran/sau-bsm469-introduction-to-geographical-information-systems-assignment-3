@@ -9,7 +9,7 @@ import { map, farkGoster, sureGoster } from './katmanlar.js';
 import { nufusTablosu } from './nufus.js';
 import { yogunlukCiz } from './yogunluk.js';
 import { guncelle } from './harita.js';
-import { popupKapat } from './popup.js';
+import { noktaKapat } from './nokta.js';
 
 const etkiler = alt => sayfa.harita.altlar.has(alt);   // does a point of `alt` change the map shown now?
 
@@ -51,7 +51,7 @@ export async function kipSec(ekle) {
   sureGoster();   // with or without the changed cells
   translate.setActive(ekle);
   map.getTargetElement().style.cursor = ekle ? 'crosshair' : '';
-  if (ekle) popupKapat();
+  if (ekle) noktaKapat();
   guncelle();   // with or without the planned points; search results' map gives way to the chips' and returns
 }
 

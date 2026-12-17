@@ -1,5 +1,5 @@
 /* The OpenLayers map and its layers: basemap, walking-time heatmaps (published tiles, computed here, what-if changes),
-   districts, services, and the click popup's overlay. */
+   districts, services. */
 import { $, GS, WS, tms, wfsAdresi, opaklik, ikonYolu, sayfa } from './ortak.js';
 import { izgaraCiz, izgaraKatmani, tuval, piksel } from './izgara.js';
 
@@ -89,7 +89,7 @@ export function sureGoster() {
 // Every heatmap layer so far, for the walking-time opacity slider (later ones start from its value).
 export const sureKatmanlariHepsi = () => [...Object.values(sureKatmanlari), farkKatmani, hesapKatmani];
 
-// Only used to build GetFeatureInfo addresses (WMS) for a click (popup.js); it is not drawn.
+// Only used to build GetFeatureInfo addresses (WMS) for a click (nokta.js); it is not drawn.
 export const sorguKaynagi = new ol.source.TileWMS({ url: GS + '/wms', params: { LAYERS: `${WS}:sure_ulasim` }, serverType: 'geoserver' });
 
 // ---- District borders and names -----------------------------------------------------------------------------
@@ -133,20 +133,18 @@ export function hizmetKaynagi(altlar) {
 }
 
 // ---- The map ------------------------------------------------------------------------------------------------
-export const popup = new ol.Overlay({ element: $('popup'), autoPan: { animation: { duration: 200 } },
-                                      positioning: 'bottom-center', offset: [0, -10] });
 const kaynakEtiketi = document.createElement('span');
 kaynakEtiketi.innerHTML = '© OpenStreetMap, WorldPop <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">' +
   '<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/>' +
   '<path d="M8 7v4.5M8 4.2v1.4" stroke="currentColor" stroke-width="1.6"/></svg>';
 
 export const map = new ol.Map({
-  target: 'map', layers: [altlik, ilceler, hizmetler, hesapKatmani, farkKatmani], overlays: [popup],
+  target: 'map', layers: [altlik, ilceler, hizmetler, hesapKatmani, farkKatmani],
   controls: ol.control.defaults.defaults({ zoom: false,
     attributionOptions: { collapsible: true, collapsed: true, label: kaynakEtiketi, collapseLabel: '×', tipLabel: 'Kaynaklar' } })
     .extend([new ol.control.Control({ element: $('kategoriler') }),
              new ol.control.Zoom({ target: 'zoomYeri', zoomInTipLabel: 'Yakınlaştır', zoomOutTipLabel: 'Uzaklaştır' })]),
-  // no double-click zoom: a click then opens the popup at once ('singleclick' waits 250 ms to rule out a double click)
+  // no double-click zoom: a click then shows its walking times at once ('singleclick' waits 250 ms to rule out a double click)
   interactions: ol.interaction.defaults.defaults({ doubleClickZoom: false }),
   view: new ol.View({
     center: ol.proj.fromLonLat([32.80, 39.93]), zoom: 11, minZoom: 9, maxZoom: 18,

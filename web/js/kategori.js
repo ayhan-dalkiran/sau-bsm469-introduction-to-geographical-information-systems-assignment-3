@@ -116,7 +116,7 @@ export function chipleriYaz() {
 }
 
 // Close the menu on a click outside it or its chip: a click on the map then only closes it (as a menu does), and
-// neither opens the popup nor places a point.
+// neither shows its walking times nor places a point.
 function disariTiklama(e) {
   if (!acik || menu.contains(e.target) || menuChipi().contains(e.target)) return;
   menuKapat();

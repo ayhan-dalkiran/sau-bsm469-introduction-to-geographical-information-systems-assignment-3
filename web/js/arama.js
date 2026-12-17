@@ -10,7 +10,7 @@ import { kategoriler, KATEGORI_IKON, kategoriSec, altAdi } from './kategori.js';
 import { map, hizmetler } from './katmanlar.js';
 import { aramaGoster } from './harita.js';
 import { adresYaz } from './adres.js';
-import { popupKapat } from './popup.js';
+import { noktaKapat } from './nokta.js';
 
 const kutu = $('aramaKutu'), liste = $('aramaListe'), sil = $('aramaSil'), durum = $('aramaDurum');
 const EN_COK = 8;
@@ -154,7 +154,7 @@ async function goster(daralt = null) {
   if (!dizin || !noktalar.length) { yaz(); return; }
   yerIsaretle(null);
   kapat();
-  popupKapat();
+  noktaKapat();
   aramaGoster({ metin: metin.trim(), secim: daralt ?? new Map(), noktalar: noktalar.map(({ o }) => {
     const alt = o.tur === 'hizmet' ? o.alt : null;
     return { alt, erisim: erisimNoktalari(o), f: new ol.Feature({ geometry: new ol.geom.Point([o.x, o.y]), ad: o.ad,
@@ -179,7 +179,7 @@ function sec(o, duration = 500) {
   }
   kutu.value = o.ad; sil.hidden = false;
   kapat();
-  popupKapat();
+  noktaKapat();
   const v = map.getView(), sure = { duration };
   v.cancelAnimations();
   yerIsaretle(o);

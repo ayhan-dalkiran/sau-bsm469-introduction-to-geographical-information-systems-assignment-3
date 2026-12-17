@@ -6,16 +6,16 @@ import { guncelle } from './harita.js';
 import { adresListesi, adresSecimi, adresHazir } from './adres.js';
 import * as lejant from './lejant.js';
 import * as yogunluk from './yogunluk.js';
-import * as popup from './popup.js';
+import * as nokta from './nokta.js';
 import * as yeniHizmet from './yeni_hizmet.js';
 import * as arama from './arama.js';
 
 yogunluk.kur();
 lejant.kur();
-popup.kur();
+nokta.kur();
 yeniHizmet.kur();
 arama.kur();
-map.on('click', evt => { if (sayfa.ekleKipi) yeniHizmet.planTikla(evt); else popup.sorgula(evt.coordinate); });
+map.on('click', evt => { if (sayfa.ekleKipi) yeniHizmet.planTikla(evt); else nokta.noktaSorgula(evt.coordinate); });
 lejant.baslat();
 
 async function baslat() {
