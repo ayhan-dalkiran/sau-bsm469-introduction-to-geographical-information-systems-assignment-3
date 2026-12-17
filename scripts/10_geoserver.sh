@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Step 10: publish everything in GeoServer over its REST API. Re-running rebuilds the workspace from scratch.
 #   PostGIS store "postgis": ilceler, calisma_alani, hizmetler_v (WMS + WFS);
-#                            nufus_erisim, alt_kategoriler_v (WFS, tables without geometry)
+#                            nufus_erisim, alt_kategoriler_v, arama_v (WFS, tables without geometry)
 #   One GeoTIFF store per walking-time raster: sure_<code> (WMS + GetFeatureInfo), style yurume_suresi
 source "$(dirname "$0")/common.sh"
 SECONDS=0
@@ -57,12 +57,13 @@ publish_table calisma_alani "Çalışma alanı (nüfuslu kesim)"
 publish_table hizmetler_v "Hizmetler"
 publish_table nufus_erisim "Nüfusun yürüme erişimi (5/10/15 dk)" EPSG:4326
 publish_table alt_kategoriler_v "Hizmet kategorileri" EPSG:4326
+publish_table arama_v "Arama dizini (ilçe, yer, sokak, hizmet adları)" EPSG:4326
 json PUT "/layers/$GS_WS:ilceler" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:ilceler\"}}}"
 json PUT "/layers/$GS_WS:calisma_alani" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:calisma_alani\"}}}"
 json PUT "/layers/$GS_WS:hizmetler_v" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:hizmetler\"}}}"
 # Services go to the browser as GeoJSON: 1 decimal in EPSG:3857 (10 cm) is plenty and makes the file much smaller.
 json PUT "/workspaces/$GS_WS/datastores/postgis/featuretypes/hizmetler_v" "{\"featureType\":{\"numDecimals\":1}}"
-echo "vector layers: ilceler, calisma_alani, hizmetler_v; tables: nufus_erisim, alt_kategoriler_v"
+echo "vector layers: ilceler, calisma_alani, hizmetler_v; tables: nufus_erisim, alt_kategoriler_v, arama_v"
 
 # 4. Basemap (step 7): one layer per table of schema altlik, combined into the layer group "altlik".
 add_store altlik altlik

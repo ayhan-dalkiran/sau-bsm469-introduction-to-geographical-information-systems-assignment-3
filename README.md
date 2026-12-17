@@ -7,9 +7,11 @@ central districts to the nearest bus stop, metro, pharmacy, school or park? The 
 categories and their 28 subcategories:
 
 - a heatmap in three bands (0–5, 5–10 and 10–15 minutes; anything further is left uncoloured)
+- several categories or subcategories chosen together: the time to the nearest service of any of them
 - the walking time to every subcategory at a clicked point
 - the share of each district's population within 5, 10 and 15 minutes
 - a population-density layer
+- a search bar for districts, neighbourhoods, streets and services by name; Enter maps the walking time to just what it found
 - "Yeni hizmet ekle": place hypothetical services and see how access would change (nothing is written to the
   database)
 

@@ -21,19 +21,47 @@
     #map { position: absolute; inset: 0 0 0 360px; }
 
     #panel { position: absolute; inset: 0 auto 0 0; width: 360px; overflow-y: auto; background: var(--surface);
-             border-right: 1px solid var(--line); padding: 16px 18px 24px; }
+             border-right: 1px solid var(--line); margin-top: 64px; padding: 4px 18px 24px; }
+
+    /* search bar: fixed above the panel, its results over the panel (web/arama.js) */
+    #arama { position: absolute; z-index: 2; top: 0; left: 0; width: 360px; height: 64px; padding: 10px 12px;
+             background: var(--surface); border-right: 1px solid var(--line); }
+    .arama-cubuk { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 14px; background: #fff;
+                   border-radius: 22px; box-shadow: 0 1px 5px rgba(0,0,0,.3); color: var(--ink-2); }
+    .arama-cubuk:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 1px 5px rgba(0,0,0,.3); }
+    #aramaGoster { display: flex; border: 0; background: none; padding: 6px; margin-left: -6px; cursor: pointer; color: inherit; }
+    #aramaKutu { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); }
+    #aramaSil { border: 0; background: none; font-size: 20px; line-height: 1; padding: 6px 8px; cursor: pointer; color: var(--ink-2); }
+    .arama-sonuc { position: absolute; top: 60px; left: 12px; right: 12px; background: #fff; border-radius: 12px; overflow: hidden;
+                   box-shadow: 0 3px 12px rgba(0,0,0,.3); }
+    #aramaListe { margin: 0; padding: 6px 0; list-style: none; max-height: calc(100vh - 90px); overflow-y: auto; }
+    #aramaListe li { display: grid; grid-template-columns: 16px 1fr; column-gap: 12px; align-items: center; padding: 7px 14px;
+                     cursor: pointer; line-height: 1.3; }
+    #aramaListe li:hover, #aramaListe li[aria-selected="true"] { background: #eef1f5; }
+    #aramaListe .ikon { width: 16px; height: 16px; margin: 0; grid-row: 1 / 3; color: var(--ink-2); }
+    #aramaListe .alt2 { grid-column: 2; font-size: 12px; color: var(--ink-2); }
+    #aramaDurum { padding: 10px 14px; font-size: 13px; color: var(--ink-2); }
+    #aramaDurum:empty { display: none; }
     h1 { font-size: 18px; margin: 0 0 4px; line-height: 1.25; }
     .alt { color: var(--ink-2); margin: 0 0 14px; line-height: 1.4; }
     h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3);
          margin: 18px 0 8px; font-weight: 600; }
     select { width: 100%; font: inherit; padding: 7px 8px; border: 1px solid #c9c9c9; border-radius: 6px;
              background: #fff; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    /* category chips over the map's top, subcategories of the chosen one below them; the gaps let the map be dragged */
+    #kategoriler { position: absolute; top: 12px; left: 12px; right: 220px; pointer-events: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    #altlar { margin-top: 5px; padding: 3px 3px 4px 0; max-height: 108px; overflow-y: auto; }   /* three rows, then scroll */
+    #altlar:empty { display: none; }
     .chip { border: 1px solid #c9c9c9; background: #fff; border-radius: 999px; padding: 5px 10px; cursor: pointer;
-            font: inherit; font-size: 13px; color: var(--ink); }
+            font: inherit; font-size: 13px; color: var(--ink); pointer-events: auto; white-space: nowrap;
+            box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+    #kategoriListe .chip { font-size: 14px; padding: 7px 13px; border-color: transparent; }
+    .chip:hover { background: #f1f3f4; }
+    .chip.yok:not([aria-pressed="true"]) { color: #8a8a8a; }   /* nothing of the search's results in it */
     .ikon { width: 14px; height: 14px; vertical-align: -2px; margin-right: 5px; flex: none; }
     .chip .n { color: var(--ink-3); font-size: 12px; margin-left: 4px; }
-    .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+    #kategoriler .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
     .chip[aria-pressed="true"] .n { color: #d0d0d0; }
 
     .lejant .bantlar { display: flex; gap: 2px; }
@@ -56,7 +84,22 @@
     .cubuk .iz { background: #eee; border-radius: 4px; }
     .not { color: var(--ink-3); font-size: 12px; line-height: 1.45; margin-top: 8px; }
 
+    /* OpenLayers' own controls: credits top right, zoom buttons bottom left (the chips take the top left) */
+    .ol-zoom { top: auto; bottom: 12px; left: 12px; }
+    .ol-rotate { top: 52px; right: 10px; }
+    .ol-attribution { top: 12px; right: 10px; bottom: auto; max-width: 340px; flex-flow: row-reverse; align-items: flex-start;
+                      border-radius: 8px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); z-index: 1; }
+    .ol-attribution:not(.ol-collapsed) { background: #fff; }   /* ol.css makes it see-through */
+    .ol-attribution button { width: auto; height: auto; margin: 0; padding: 5px 9px; font-size: 12px; line-height: 1.4; font-weight: 400;
+                             color: var(--ink-2); background: none; white-space: nowrap; }
+    .ol-attribution:not(.ol-collapsed) button { font-size: 18px; line-height: 1; }
+    .ol-attribution button svg { vertical-align: -2px; margin-left: 3px; }
+    .ol-attribution ul { padding: 8px 0 8px 12px; text-align: left; font-size: 12px; line-height: 1.4; color: var(--ink-2); text-shadow: none; }
+    .ol-attribution li { display: block; }
+    .ol-attribution li + li { margin-top: 4px; }
+
     /* click popup */
+    .ol-overlay-container { z-index: 2; }   /* above the chips and the credits */
     #popup { background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.25); padding: 10px 14px;
              font-size: 13px; width: 500px; max-height: 70vh; overflow-y: auto; }
     #popup .gruplar { columns: 2; column-gap: 22px; }
@@ -88,7 +131,7 @@
     #yhSonuc td .once { display: block; font-size: 11px; color: var(--ink-3); font-weight: 400; white-space: nowrap; }
     #yhSonuc td { vertical-align: top; font-size: 12px; padding: 4px 2px; }
     #yhSonuc th { padding: 4px 2px; }
-    #haritaLejant { position: absolute; right: 10px; bottom: 40px; width: 290px; background: rgba(255,255,255,.94);
+    #haritaLejant { position: absolute; right: 10px; bottom: 12px; width: 304px; background: rgba(255,255,255,.94);
                     border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.25); padding: 8px 12px 10px; }
     #haritaLejant .not { margin: 0; }
     #haritaLejant .not:empty { display: none; }
@@ -117,14 +160,24 @@
   </style>
 </head>
 <body>
+  <div id="arama" role="search">
+    <div class="arama-cubuk">
+      <button type="button" id="aramaGoster" aria-label="Ara" title="Bulunanları haritada göster">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+          aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+      <input type="text" id="aramaKutu" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aramaListe"
+        aria-label="Haritada ara" placeholder="Yer, sokak ya da hizmet ara" autocomplete="off" spellcheck="false">
+      <button type="button" id="aramaSil" aria-label="Aramayı temizle" hidden>×</button>
+    </div>
+    <div class="arama-sonuc">
+      <ul id="aramaListe" role="listbox" aria-label="Arama sonuçları" hidden></ul>
+      <div id="aramaDurum" role="status"></div>
+    </div>
+  </div>
   <aside id="panel">
     <h1>Ankara: hizmetlere kaç dakika yürüme mesafesindeyiz?</h1>
     <p class="alt">Her noktadan, sokak ağı üzerinden en yakın hizmete yürüme süresi (80 m/dk). Renk 0–5, 5–10 ve 10–15
       dakikayı gösterir; 15 dakikadan uzak yerler renksizdir.</p>
-
-    <h2>Kategori</h2>
-    <select id="kategori" aria-label="Kategori"></select>
-    <div class="chips" id="altlar" role="group" aria-label="Alt kategori"></div>
 
     <h2>Yeni hizmet ekle: ne değişirdi?</h2>
     <p class="not" style="margin-top:0">Haritaya varsayımsal hizmet noktaları koyun: yürüme süresinin nerede kısaldığını ve
@@ -159,11 +212,15 @@
       mesafesinde. Çubuk: 15 dakika.</p>
 
     <p class="not">Haritaya tıklayın: o noktadan her alt kategoriye yürüme süresi.<br>
-      Veri: © OpenStreetMap katkıcıları (Geofabrik, 09.12.2026), WorldPop 2025. Analiz: QGIS 3.34 (PyQGIS), PostGIS,
-      GeoServer. Altlık harita da aynı OSM verisinden, GeoServer ile çizildi. Hizmet verisi OSM'deki kadardır; eksik hizmetler haritayı olduğundan kötü gösterir.</p>
+      Hizmet verisi OSM'deki kadardır; eksik hizmetler haritayı olduğundan kötü gösterir.</p>
   </aside>
   <div id="map"></div>
-  <!-- Legend and layer list, over the map in its bottom-right corner (above OpenLayers' attribution button).
+  <!-- Category chips: made an OpenLayers control below, which puts them on the map. -->
+  <div id="kategoriler">
+    <div class="chips" id="kategoriListe" role="group" aria-label="Kategori"></div>
+    <div class="chips" id="altlar" role="group" aria-label="Alt kategori"></div>
+  </div>
+  <!-- Legend and layer list, over the map in its bottom-right corner.
        Each layer has its checkbox and opacity slider here; a map's colour scale is shown while that map is on. -->
   <div id="haritaLejant" class="lejant" role="group" aria-label="Katmanlar ve lejant">
     <div class="katman-satir">
@@ -194,7 +251,7 @@
     <div class="bos" id="renksiz"><span></span><span id="renksizMetin">15 dk'dan uzak ya da yerleşim dışı: renksiz</span></div>
     <div class="katman-diger">
       <div class="katman-satir">
-        <label><input type="checkbox" id="chkHizmet" checked><span class="simge nokta"></span>Hizmet noktaları</label>
+        <label><input type="checkbox" id="chkHizmet" checked><span class="simge nokta"></span><span id="noktaAdi">Hizmet noktaları</span></label>
         <input type="range" id="opHizmet" min="0" max="100" value="100" autocomplete="off" aria-label="Hizmet noktaları opaklığı" title="Opaklık"><output for="opHizmet"></output>
       </div>
       <div class="katman-satir">
@@ -207,8 +264,10 @@
   <div id="ipucu"></div>
 
   <script src="lib/ol/ol.js"></script>
-  <script src="ikonlar.js"></script>
-  <script src="yeni_hizmet.js"></script>
+  <!-- ?v=: raise it whenever one of these files changes. The server sends no caching rules, so on a plain reload a
+       browser may otherwise keep an old copy that does not fit this page. -->
+  <script src="ikonlar.js?v=20261217-2"></script>
+  <script src="yeni_hizmet.js?v=20261217-3"></script>
   <script>
     const GS_ROOT = 'http://localhost:8080/geoserver';
     const WS = 'ankara15';
@@ -220,8 +279,18 @@
 
     // Category tree, filled from GeoServer (WFS of the view alt_kategoriler_v).
     let kategoriler = [];          // [{kod, ad, altlar: [{kod, ad, sayi}]}]
-    let secim = { kategori: null, alt: null };   // alt = null means "Tümü" (the common category)
-    const aktifKod = () => secim.alt || secim.kategori;
+    // The chosen chips: category -> set of its chosen subcategories; an empty set means all of them ("Tümü"). Several
+    // chips together mean the nearest service of any of them, as a category means the nearest of any subcategory.
+    let secim = new Map();
+    const secilenAltlar = (s, k) => k.altlar.filter(a => !s.get(k.kod).size || s.get(k.kod).has(a.kod));
+    const altlari = s => kategoriler.filter(k => s.has(k.kod)).flatMap(k => secilenAltlar(s, k).map(a => a.kod));
+    // The published maps that make up a choice: a whole category has its own.
+    const kodlari = s => kategoriler.filter(k => s.has(k.kod)).flatMap(k => s.get(k.kod).size ? secilenAltlar(s, k).map(a => a.kod) : [k.kod]);
+    function secimAdi(s) {
+      const adlar = kategoriler.filter(k => s.has(k.kod)).flatMap(k => s.get(k.kod).size ? secilenAltlar(s, k).map(a => a.ad)
+        : [k.altlar.length > 1 ? `${k.ad} (tümü)` : k.ad]);
+      return adlar.length > 3 ? `${adlar.slice(0, 2).join(' + ')} + ${adlar.length - 2} seçim daha` : adlar.join(' + ');
+    }
 
     async function wfs(typeName, extra = '') {
       const url = `${GS}/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WS}:${typeName}` +
@@ -233,10 +302,16 @@
 
     // ---- Map layers -------------------------------------------------------------------------------
     // Basemap: drawn by GeoServer from the OSM data in PostGIS (layer group altlik), cached as JPEG tiles.
+    // Area the basemap covers (BBOX in scripts/common.sh): no tiles exist outside it, so none are asked for there.
+    const ALAN = ol.proj.transformExtent([32.30, 39.55, 33.20, 40.20], 'EPSG:4326', 'EPSG:3857');
     const altlik = new ol.layer.Tile({
+      extent: ALAN,
       source: new ol.source.XYZ({
         url: tms('altlik', 'jpeg'), crossOrigin: 'anonymous', transition: 0,
-        attributions: 'Altlık: © OpenStreetMap katkıcıları (ODbL), GeoServer ile çizildi'
+        // all of the page's credits (shown by the attribution control, top right)
+        attributions: ['Harita ve hizmet verisi: © OpenStreetMap katkıcıları (ODbL), Geofabrik, 09.12.2026',
+                       'Nüfus: WorldPop 2025 (CC BY 4.0)', 'Analiz: QGIS 3.34 (PyQGIS), PostGIS, GeoServer',
+                       'Altlık harita: aynı OSM verisinden, GeoServer ile çizildi']
       })
     });
 
@@ -251,7 +326,7 @@
         // Its own class name gives the heatmap its own canvas (OpenLayers otherwise draws layers with the same class
         // on one shared canvas), so the what-if tool can cut its changed cells out without touching the basemap.
         sureKatmanlari[kod] = new ol.layer.Tile({
-          opacity: opaklik('opSure'), visible: false, zIndex: 1, className: 'ol-layer sure-katmani',
+          extent: ALAN, opacity: opaklik('opSure'), visible: false, zIndex: 1, className: 'ol-layer sure-katmani',
           source: new ol.source.XYZ({ url: tms(`sure_${kod}`, 'png'), crossOrigin: 'anonymous', transition: 0 })
         });
         sureKatmanlari[kod].on('postrender', farkKes);
@@ -271,8 +346,8 @@
       })
     });
 
-    // Services of the chosen category (WFS GeoJSON, filtered on the server with CQL). Each category's
-    // points are fetched once and kept.
+    // Services of the chosen chips (WFS GeoJSON, filtered on the server with CQL). Each choice's points are fetched
+    // once and kept.
     const hizmetStil = new ol.style.Style({
       image: new ol.style.Circle({ radius: 4, fill: new ol.style.Fill({ color: '#1f1f1f' }),
                                    stroke: new ol.style.Stroke({ color: '#ffffff', width: 1.5 }) })
@@ -280,27 +355,99 @@
     // From zoom 14 on, each service is drawn with its subcategory's icon (web/ikonlar.js: Maki, CC0) on a white
     // disc; further out there are too many (6,000+ bus stops) and they stay small dots.
     const IKON_RES = 156543.03392804097 / 2 ** 13.5;   // EPSG:3857 resolution between zoom 13 and 14
+    const IGNE = 'M7.5 0.5C4.7 0.5 2.6 2.6 2.6 5.3C2.6 8.6 7.5 14.5 7.5 14.5S12.4 8.6 12.4 5.3C12.4 2.6 10.3 0.5 7.5 0.5Z' +
+                 'M7.5 7.2A1.9 1.9 0 1 1 7.5 3.4A1.9 1.9 0 0 1 7.5 7.2Z';
+    const ikonYolu = kod => IKONLAR[kod] ?? `<path d="${IGNE}"/>`;   // a pin for found places and streets
     const ikonSvg = (kod, boy = 14) => `<svg class="ikon" viewBox="0 0 15 15" width="${boy}" height="${boy}" ` +
-      `fill="currentColor" aria-hidden="true">${IKONLAR[kod] ?? ''}</svg>`;
+      `fill="currentColor" aria-hidden="true">${ikonYolu(kod)}</svg>`;
     const isaretler = {};
     const isaret = kod => isaretler[kod] ??= new ol.style.Style({ image: new ol.style.Icon({
       // drawn at twice the size and shown at 24 px, so it stays sharp on high-density screens
       src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24">' +
         '<circle cx="12" cy="12" r="11" fill="#ffffff" stroke="#1f1f1f" stroke-width="1.2"/>' +
-        `<g transform="translate(5 5) scale(0.9333)" fill="#1f1f1f">${IKONLAR[kod] ?? ''}</g></svg>`),
+        `<g transform="translate(5 5) scale(0.9333)" fill="#1f1f1f">${ikonYolu(kod)}</g></svg>`),
       width: 24, height: 24 }) });
     const hizmetler = new ol.layer.Vector({ minZoom: 11, zIndex: 3,
       style: (f, res) => res > IKON_RES ? hizmetStil : isaret(f.get('alt_kod')) });
     const hizmetKaynaklari = {};
     function hizmetKaynagi() {
-      const filtre = secim.alt ? `alt_kod='${secim.alt}'` : `kategori_kod='${secim.kategori}'`;
+      if (!secim.size) return hizmetKaynaklari[''] ??= new ol.source.Vector();
+      const filtre = `alt_kod IN (${altlari(secim).map(a => `'${a}'`).join(',')})`;
       return hizmetKaynaklari[filtre] ??= new ol.source.Vector({
         format: new ol.format.GeoJSON(),
         url: `${GS}/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WS}:hizmetler_v` +
              `&outputFormat=application/json&srsName=EPSG:3857` +
              `&propertyName=ad,alt_kod,kaynak,geom&CQL_FILTER=${encodeURIComponent(filtre + ' AND aktif=true')}`
       });
+    }
+    // Search results shown in place of the chosen chips' services (arama.js): {no, metin, noktalar: [{alt (subcategory, null
+    // for places and streets), f (feature), erisim (access points, EPSG:5255)}], secim}; null = none. The chips then
+    // narrow the results down: their own choice, empty at first, is kept in arama.secim.
+    let arama = null, aramaNo = 0;
+    // The choice the chips show and change. In the what-if mode it is the page's own, also while results are shown:
+    // the planned services belong to the chosen categories.
+    const aktifSecim = () => arama && !yh.aktif ? arama.secim : secim;
+    function bulunanlar() {
+      const altlar = new Set(altlari(arama.secim));
+      return arama.noktalar.filter(n => !arama.secim.size || altlar.has(n.alt));
+    }
+    // The points on the map: the chosen chips' services or, after a search, only what it found.
+    function noktaGoster() {
+      hizmetler.setMinZoom(arama ? -Infinity : 11);   // found points are shown however far out they reach
+      const bulunan = arama && bulunanlar();
+      hizmetler.setSource(bulunan ? new ol.source.Vector({ features: bulunan.map(n => n.f) }) : hizmetKaynagi());
+      document.getElementById('noktaAdi').textContent = bulunan ? `Sonuçlar (${nf.format(bulunan.length)})` : 'Hizmet noktaları';
+    }
+    // Show a search's results or, with null, the chosen chips again. Chips pressed during a search stay chosen after it.
+    function aramaGoster(yeni) {
+      if (!yh.aktif && arama?.secim.size) secim = arama.secim;
+      arama = yeni && { no: ++aramaNo, secim: new Map(), ...yeni };
+      guncelle();
+    }
+
+    // ---- The map shown now ---------------------------------------------------------------------------
+    // harita: {ad, altlar (set of the subcategories it measures), nufus() -> rows of the population table, and either
+    // kod (a published map: tiles) or sonuc (computed here: several chips, or search results; with maliyet, the node
+    // costs, for chips, and arama, the text, for a search)}. Heatmap, table, density layer, popup and the what-if tool all
+    // read it, so they change together, once a map is ready; the chips and the points change at once.
+    const BOS_HARITA = { ad: 'kategori seçilmedi', bos: true, altlar: new Set(), nufus: async () => [] };
+    const haritalar = new Map();   // the last few, by haritaAnahtari()
+    let harita = BOS_HARITA, haritaNo = 0;
+    const haritaAnahtari = () => `${arama && !yh.aktif ? arama.no : ''}|${kodlari(aktifSecim())}`;
+    async function haritaGuncelle() {
+      const no = ++haritaNo, durum = document.getElementById('katmanDurum');
+      const s = aktifSecim(), ara = yh.aktif ? null : arama, kodlar = kodlari(s), anahtar = haritaAnahtari();
+      const ad = ara ? `“${ara.metin}” sonuçları${s.size ? ` · ${secimAdi(s)}` : ''}` : secimAdi(s), altlar = new Set(ara ? [] : altlari(s));
+      durum.textContent = '';
+      let h = ara || kodlar.length ? haritalar.get(anahtar) : BOS_HARITA;
+      if (!h && !ara && kodlar.length === 1) h = { ad, altlar, kod: kodlar[0], nufus: () => yayinNufusu(kodlar[0]) };
+      if (!h) {
+        if (!await motorYukle(durum) || no !== haritaNo) return;
+        durum.textContent = 'Yürüme süresi hesaplanıyor…';
+        try {
+          const e = yh.motor, maliyetler = ara ? null : await Promise.all(kodlar.map(k => e.costs(k)));
+          await new Promise(r => setTimeout(r, 30));   // let the message be drawn: the computation takes about half a second
+          if (no !== haritaNo) return;   // a newer choice was made meanwhile
+          const maliyet = maliyetler && e.nearest(maliyetler);
+          const sonuc = maliyet ? e.surface([], maliyet)
+            : e.surface(bulunanlar().flatMap(n => n.erisim).map(([E, N]) => e.snap(...e.toOff(E, N))).filter(Boolean));
+          h = { ad, altlar, sonuc, maliyet, arama: ara?.metin, nufus: () => hesapNufusu(sonuc) };
+        } catch (hata) {   // the old map stays; say so instead of leaving "hesaplanıyor" there
+          if (no === haritaNo) durum.textContent = `Harita hesaplanamadı: ${hata.message}`;
+          return;
+        }
+      }
+      durum.textContent = ara && !bulunanlar().length ? 'Seçili kategorilerde bu aramanın sonucu yok.' : '';
+      haritalar.delete(anahtar);
+      haritalar.set(anahtar, h);
+      if (haritalar.size > 8) haritalar.delete(haritalar.keys().next().value);
+      harita = h;
+      if (h.sonuc && hesapIzgara?.sonuc !== h.sonuc) { hesapIzgara = hesapIzgarasi(h.sonuc); hesapKatman.getSource().changed(); }
+      sureGoster();
+      nufusTablosu();
+      if (popup.getPosition() && sonSorgu) popupYaz(sonSorgu);   // same place: only the highlight changes
+      if (yh.aktif) { yhAltSecimi(); yhHesapla(); } else boslukCiz();
     }
     const altAdi = kod => kategoriler.flatMap(k => k.altlar).find(a => a.kod === kod)?.ad ?? kod;
 
@@ -309,78 +456,116 @@
                                    positioning: 'bottom-center', offset: [0, -10] });
     const ipucuEl = document.getElementById('ipucu');
 
+    const kaynakEtiketi = document.createElement('span');
+    kaynakEtiketi.innerHTML = '© OpenStreetMap, WorldPop <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">' +
+      '<circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/>' +
+      '<path d="M8 7v4.5M8 4.2v1.4" stroke="currentColor" stroke-width="1.6"/></svg>';
+
     const map = new ol.Map({
       target: 'map', layers: [altlik, ilceler, hizmetler], overlays: [popup],
+      controls: ol.control.defaults.defaults({ zoomOptions: { zoomInTipLabel: 'Yakınlaştır', zoomOutTipLabel: 'Uzaklaştır' },
+        attributionOptions: { collapsible: true, collapsed: true, label: kaynakEtiketi, collapseLabel: '×', tipLabel: 'Kaynaklar' } })
+        .extend([new ol.control.Control({ element: document.getElementById('kategoriler') })]),
       // no double-click zoom: a click then opens the popup at once ('singleclick' waits 250 ms to rule out a double click)
       interactions: ol.interaction.defaults.defaults({ doubleClickZoom: false }),
       view: new ol.View({
         center: ol.proj.fromLonLat([32.80, 39.93]), zoom: 11, minZoom: 9, maxZoom: 18,
         // keep the view on the area the basemap covers
-        extent: ol.proj.transformExtent([32.30, 39.55, 33.20, 40.20], 'EPSG:4326', 'EPSG:3857'), constrainOnlyCenter: true
+        extent: ALAN, constrainOnlyCenter: true
       })
     });
 
     // ---- Category picker ---------------------------------------------------------------------------
-    function kategoriSec(kod) {
-      secim = { kategori: kod, alt: null };
-      document.getElementById('kategori').value = kod;
-      const k = kategoriler.find(x => x.kod === kod);
-      const kutu = document.getElementById('altlar');
-      kutu.innerHTML = '';
-      const chip = (alt, ad, sayi) => {
-        const b = document.createElement('button');
-        b.className = 'chip'; b.type = 'button';
-        b.setAttribute('aria-pressed', String(secim.alt === alt));
-        b.innerHTML = `${alt ? ikonSvg(alt) : ''}${ad}${sayi != null ? `<span class="n">${nf.format(sayi)}</span>` : ''}`;
-        b.onclick = () => { secim.alt = alt; guncelle(); };
-        b.dataset.alt = alt ?? '';
-        kutu.appendChild(b);
-      };
-      // A category with one subcategory (İbadet yeri) shows that subcategory alone: "Tümü" would be the same map.
-      if (k.altlar.length === 1) secim.alt = k.altlar[0].kod;
-      else chip(null, 'Tümü', k.altlar.reduce((s, a) => s + a.sayi, 0));
-      k.altlar.forEach(a => chip(a.kod, a.ad, a.sayi));
+    const KATEGORI_IKON = { ulasim: 'otobus', gida: 'supermarket', egitim: 'okul', saglik: 'hastane', yesil: 'park',
+                            spor: 'saha', kultur: 'sinema_tiyatro', inanc: 'ibadet', gunluk: 'banka' };
+    function kategoriSec(kod, alt = null) {   // only this one (a category found by name; the start)
+      const tek = kategoriler.find(k => k.kod === kod).altlar.length === 1;
+      arama = null;
+      secim = new Map([[kod, new Set(alt && !tek ? [alt] : [])]]);
       guncelle();
     }
+    // Every chip switches its own category or subcategory on or off.
+    function kategoriDegistir(kod) {
+      const s = aktifSecim();
+      if (!s.delete(kod)) s.set(kod, new Set());
+      guncelle();
+    }
+    function altDegistir(k, alt) {   // alt = null: "Tümü"
+      const secili = aktifSecim().get(k.kod);
+      if (!alt) secili.clear();
+      else if (!secili.delete(alt)) secili.add(alt);
+      if (secili.size === k.altlar.length) secili.clear();   // each one chosen: the same as all
+      guncelle();
+    }
+    function chipleriYaz() {
+      const s = aktifSecim(), kutu = document.getElementById('altlar');
+      // During a search the numbers are its results', and categories without any are dimmed.
+      const bulunan = arama && !yh.aktif ? arama.noktalar.reduce((m, n) => m.set(n.alt, (m.get(n.alt) ?? 0) + 1), new Map()) : null;
+      const sayi = a => bulunan ? bulunan.get(a.kod) ?? 0 : a.sayi;
+      document.querySelectorAll('#kategoriListe .chip').forEach(b => {
+        b.setAttribute('aria-pressed', String(s.has(b.dataset.kod)));
+        b.classList.toggle('yok', !!bulunan && !kategoriler.find(k => k.kod === b.dataset.kod).altlar.some(sayi));
+      });
+      const odak = kutu.contains(document.activeElement) ? { ...document.activeElement.dataset } : null;
+      kutu.replaceChildren(...kategoriler.filter(k => s.has(k.kod) && k.altlar.length > 1).flatMap(k => {
+        const secili = s.get(k.kod), chip = (alt, ad, n) => {
+          const b = document.createElement('button');
+          b.className = 'chip'; b.type = 'button';
+          b.dataset.kategori = k.kod; b.dataset.alt = alt ?? '';
+          b.setAttribute('aria-pressed', String(alt ? secili.has(alt) : !secili.size));
+          b.classList.toggle('yok', !!bulunan && !n);
+          b.innerHTML = `${alt ? ikonSvg(alt) : ''}${ad}<span class="n">${nf.format(n)}</span>`;
+          b.onclick = () => altDegistir(k, alt);
+          return b;
+        };
+        return [chip(null, s.size > 1 ? `${k.ad}: tümü` : 'Tümü', k.altlar.reduce((t, a) => t + sayi(a), 0)),
+                ...k.altlar.map(a => chip(a.kod, a.ad, sayi(a)))];
+      }));
+      // The chips were made anew: the keyboard focus goes back to the one just pressed.
+      if (odak) [...kutu.children].find(b => b.dataset.kategori === odak.kategori && b.dataset.alt === odak.alt)?.focus({ preventScroll: true });
+    }
 
-    // The chosen category's heatmap, if the "Yürüme süresi haritası" box is ticked; every other heatmap hidden.
+    // The heatmap of `harita`, if the "Yürüme süresi" box is ticked; all others hidden.
     function sureGoster() {
-      const secili = sureKatmani(aktifKod()), acik = document.getElementById('chkSure').checked;
-      Object.values(sureKatmanlari).forEach(l => l.setVisible(acik && l === secili));
+      const acik = document.getElementById('chkSure').checked;
+      if (harita.kod) sureKatmani(harita.kod);
+      Object.entries(sureKatmanlari).forEach(([kod, l]) => l.setVisible(acik && kod === harita.kod));
+      hesapKatman.setVisible(acik && !!harita.sonuc);
     }
 
-    function guncelle() {
-      document.querySelectorAll('#altlar .chip').forEach(b =>
-        b.setAttribute('aria-pressed', String((b.dataset.alt || null) === secim.alt)));
-      sureGoster();
-      hizmetler.setSource(hizmetKaynagi());
-      nufusTablosu();
-      if (popup.getPosition() && sonSorgu) popupYaz(sonSorgu);   // same place: only the highlight changes
-      if (yh.aktif) { yhAltSecimi(); yhHesapla(); } else boslukCiz();
-    }
+    function guncelle() { chipleriYaz(); noktaGoster(); haritaGuncelle(); }
 
     // ---- Population table ----------------------------------------------------------------------------
     const nufusOnbellek = {};   // category code -> pending/finished WFS answer
+    const yayinNufusu = kod => nufusOnbellek[kod] ??=
+      wfs('nufus_erisim', `&CQL_FILTER=${encodeURIComponent(`kod='${kod}'`)}`).then(v => v.features.map(f => f.properties));
+    // The same rows for a map computed here; a district's population is the same in every category's rows.
+    async function hesapNufusu(sonuc) {
+      const ilceler = yh.motor.m.districts;
+      return (await yayinNufusu(kategoriler[0].kod)).map(({ ilce, nufus }) => {
+        const kisi = [0, 1, 2].map(i => Object.entries(sonuc.people)
+          .reduce((s, [id, g]) => s + (ilce === 'Toplam' || ilceler[id] === ilce ? g[i] : 0), 0));
+        const [nufus_5, nufus_10, nufus_15] = kisi.map(Math.round), [oran_5, oran_10, oran_15] = kisi.map(v => v / nufus * 100);
+        return { ilce, nufus, nufus_5, nufus_10, nufus_15, oran_5, oran_10, oran_15 };
+      });
+    }
     async function nufusTablosu() {
-      const kod = aktifKod();
-      const k = kategoriler.find(x => x.kod === secim.kategori);
-      const ad = secim.alt ? k.altlar.find(a => a.kod === secim.alt).ad : `${k.ad} (tümü)`;
-      document.getElementById('nufusBaslik').textContent = `Nüfusun erişimi: ${ad}`;
-      const veri = await (nufusOnbellek[kod] ??= wfs('nufus_erisim', `&CQL_FILTER=${encodeURIComponent(`kod='${kod}'`)}`));
-      if (kod !== aktifKod()) return;   // a newer choice was made meanwhile
-      const satirlar = veri.features.map(f => f.properties)
-        .sort((a, b) => (a.ilce === 'Toplam') - (b.ilce === 'Toplam') || b.oran_15 - a.oran_15);
+      const h = harita;
+      document.getElementById('nufusBaslik').textContent = `Nüfusun erişimi: ${h.ad}`;
+      const satirlar = [...await h.nufus()];
+      if (h !== harita) return;   // a newer choice was made meanwhile
+      satirlar.sort((a, b) => (a.ilce === 'Toplam') - (b.ilce === 'Toplam') || b.oran_15 - a.oran_15);
       document.querySelector('#nufus tbody').innerHTML = satirlar.map(p => `
         <tr class="${p.ilce === 'Toplam' ? 'toplam' : ''}">
           <td>${p.ilce === 'Toplam' ? 'Dokuz ilçe' : p.ilce}</td>
           <td>${pf.format(p.oran_5)}</td><td>${pf.format(p.oran_10)}</td><td>${pf.format(p.oran_15)}</td>
           <td class="cubuk" title="15 dk: ${nf.format(p.nufus_15)} / ${nf.format(p.nufus)} kişi">
             <div class="iz"><div style="width:${p.oran_15}%"></div></div></td>
-        </tr>`).join('');
+        </tr>`).join('') || '<tr><td colspan="5">Haritanın üstünden kategori seçin.</td></tr>';
     }
 
     // ---- Click: walking time to every subcategory (one GetFeatureInfo over all rasters) ---------------
-    let sonSorgu = null, sorguNo = 0;
+    let sonSorgu = null, sonYer = null, sorguNo = 0;
     async function sorgula(coord) {
       // Open the popup at once; the values follow in a moment.
       const no = ++sorguNo;
@@ -397,32 +582,38 @@
       // One feature per raster, in QUERY_LAYERS order; GRAY_INDEX is the value (-1 = NoData).
       const dk = {};
       veri.features.forEach((f, i) => { dk[altlar[i].kod] = f.properties.GRAY_INDEX; });
+      sonYer = coord;
       popupYaz(sonSorgu = dk);
+      popup.panIntoView({ animation: { duration: 200 } });   // filled in, it is much taller than when it opened
     }
 
     function popupYaz(dk) {
       const yaz = v => (v == null || v < 0) ? '<span class="dk yok">15+ dk</span>'
                                             : `<span class="dk">${v < 1 ? '<1' : Math.round(v)} dk</span>`;
-      let html = '<h3>Bu noktadan yürüyerek</h3><div class="gruplar">';
+      const isi = harita.arama ? harita.sonuc : null;   // a search's map is shown: its time comes first
+      let html = '<h3>Bu noktadan yürüyerek</h3>' + (isi ? `<div class="satir secili" id="popupArama"><span></span>${yaz(hesapSuresi(isi, sonYer))}</div>` : '') +
+        '<div class="gruplar">';
       kategoriler.forEach(k => {
         html += `<div class="kutu"><div class="grup">${k.ad}</div>`;
         k.altlar.forEach(a => {
-          html += `<div class="satir ${a.kod === secim.alt || (!secim.alt && k.kod === secim.kategori) ? 'secili' : ''}">` +
+          html += `<div class="satir ${harita.altlar.has(a.kod) ? 'secili' : ''}">` +
                   `<span>${ikonSvg(a.kod, 12)}${a.ad}</span>${yaz(dk[a.kod])}</div>`;
         });
         html += '</div>';
       });
       document.getElementById('popupIcerik').innerHTML = html + '</div>';
+      if (isi) document.querySelector('#popupArama span').textContent = harita.ad;   // typed text: never as HTML
     }
 
     map.on('click', evt => { if (yh.aktif) yhTikla(evt); else sorgula(evt.coordinate); });
-    popupEl.querySelector('.kapat').onclick = () => { popup.setPosition(undefined); sorguNo++; };
+    const popupKapat = () => { popup.setPosition(undefined); sorguNo++; };
+    popupEl.querySelector('.kapat').onclick = popupKapat;
 
-    // Hover over a service point: its name.
+    // Hover over a service point: its name (not through the chips and buttons lying on the map).
     map.on('pointermove', evt => {
-      const f = evt.dragging ? null : map.forEachFeatureAtPixel(evt.pixel, x => x, { layerFilter: l => l === hizmetler, hitTolerance: 3 });
+      const f = evt.dragging || evt.originalEvent.target.closest('.ol-overlaycontainer-stopevent') ? null : map.forEachFeatureAtPixel(evt.pixel, x => x, { layerFilter: l => l === hizmetler, hitTolerance: 3 });
       if (!f) { ipucuEl.style.display = 'none'; return; }
-      ipucuEl.textContent = `${altAdi(f.get('alt_kod'))}${f.get('ad') ? ': ' + f.get('ad') : ''}${f.get('kaynak') === 'elle' ? ' (elle eklendi)' : ''}`;
+      ipucuEl.textContent = `${f.get('tanim') ?? altAdi(f.get('alt_kod'))}${f.get('ad') ? ': ' + f.get('ad') : ''}${f.get('kaynak') === 'elle' ? ' (elle eklendi)' : ''}`;
       const r = map.getTargetElement().getBoundingClientRect();
       ipucuEl.style.left = (r.left + evt.pixel[0] + 12) + 'px';
       ipucuEl.style.top = (r.top + evt.pixel[1] + 12) + 'px';
@@ -431,7 +622,6 @@
 
     document.getElementById('chkHizmet').onchange = e => hizmetler.setVisible(e.target.checked);
     document.getElementById('chkIlce').onchange = e => ilceler.setVisible(e.target.checked);
-    document.getElementById('kategori').onchange = e => kategoriSec(e.target.value);
 
     // ---- "Yeni hizmet ekle": hypothetical services, computed in the browser (yeni_hizmet.js) -------------
     // Static data written by step 8 (web/data/) is loaded when the mode is first opened. Placed points live only
@@ -441,13 +631,12 @@
     const BOSLUK_RENK = ['#f66503', '#a74304', '#6b2801'];                  // 1-25, 25-100, 100+ people/ha
     const yh = { aktif: false, motor: null, sonuc: null, no: 0, bosluk: null };
     const kategoriAdi = kod => kategoriler.find(k => k.kod === kod)?.ad ?? kod;
-    const altinKategorisi = alt => kategoriler.find(k => k.altlar.some(a => a.kod === alt))?.kod;
-    const etkiler = (alt, kod) => alt === kod || altinKategorisi(alt) === kod;   // does a point of `alt` change map `kod`?
+    const etkiler = alt => harita.altlar.has(alt);   // does a point of `alt` change the map shown now?
 
     // Planned points: a ring with its number, and a dashed line to the street point it is tied to.
     const yhKaynak = new ol.source.Vector();
     const yhKatman = new ol.layer.Vector({ source: yhKaynak, zIndex: 6, visible: false, style: (f) => {
-      const etkili = etkiler(f.get('alt'), aktifKod());
+      const etkili = etkiler(f.get('alt'));
       const renk = etkili ? '#1f1f1f' : '#9a9a9a';
       const sokak = f.get('sokak');
       return [
@@ -480,8 +669,8 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 
-    function izgaraKatmani(z, opacity, izgara) {
-      return new ol.layer.Image({ zIndex: z, opacity, visible: false, source: new ol.source.ImageCanvas({ ratio: 1,
+    function izgaraKatmani(z, opacity, izgara, className = 'ol-layer') {
+      return new ol.layer.Image({ zIndex: z, className, opacity, visible: false, source: new ol.source.ImageCanvas({ ratio: 1,
         canvasFunction: (extent, resolution, pixelRatio, size) => {
           const cv = document.createElement('canvas');
           cv.width = size[0]; cv.height = size[1];
@@ -554,6 +743,33 @@
     // coloured by how densely their hectare is populated. They are exactly the cells the heatmap leaves empty.
     let boslukIzgara = null;
     const yhBosluk = izgaraKatmani(1.4, opaklik('opBosluk'), () => boslukIzgara);
+    // Heatmap computed here (several chips, search results), in the bands' colours: on the published heatmaps' canvas, so
+    // the what-if tool can cut its changed cells out of it as well.
+    let hesapIzgara = null;
+    const hesapKatman = izgaraKatmani(1, opaklik('opSure'), () => hesapIzgara, 'ol-layer sure-katmani');
+    hesapKatman.on('postrender', farkKes);
+    function hesapIzgarasi(sonuc) {
+      const { width: W, height: H, width100: w100, cell } = yh.motor.m, d = yh.motor.district, dk = sonuc.minutes;
+      const cv = hesapIzgara?.canvas ?? document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+      const renk = BANT_RENK.slice(1).map(h => { const [r, g, b] = hexRgb(h); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; });
+      for (let i = 0, j = 0; i < d.length; i++) {
+        if (!d[i]) continue;
+        const R = Math.floor(i / w100) * 4, C = (i % w100) * 4;
+        for (let k = 0; k < 16; k++, j++) if (dk[j] >= 0)
+          px[(R + (k >> 2)) * W + C + (k & 3)] = renk[dk[j] <= 5 ? 0 : dk[j] <= 10 ? 1 : 2];
+      }
+      ctx.putImageData(img, 0, 0);
+      return { sonuc, canvas: cv, c0: 0, r0: 0, w: W, h: H, cell, tile: 128 };
+    }
+    // Minutes at a place (EPSG:3857) on a map computed here; null if over 15 or outside the populated area.
+    function hesapSuresi(sonuc, yer) {
+      const e = yh.motor, m = e.m, [x, y] = e.toOff(...TM.from3857(...yer)), C = Math.floor(x / m.cell), R = Math.floor(-y / m.cell);
+      if (C < 0 || R < 0 || C >= m.width || R >= m.height) return null;
+      const p = e.popIdx[(R >> 2) * m.width100 + (C >> 2)];
+      return p < 0 ? null : sonuc.minutes[16 * p + 4 * (R & 3) + (C & 3)];
+    }
     function lejantGuncelle() {
       const sure = document.getElementById('chkSure').checked, bosluk = yhBosluk.getVisible();
       document.getElementById('sureLejant').hidden = !sure;
@@ -569,12 +785,12 @@
     // populated hectare (the full density map, the same for every category).
     async function boslukCiz() {
       if (!yh.motor || !yhBosluk.getVisible()) return;
-      const kod = aktifKod(), e = yh.motor, m = e.m, W = m.width, w100 = m.width100;
-      const tam = !document.getElementById('chkSure').checked;
+      const h = harita, e = yh.motor, m = e.m, W = m.width, w100 = m.width100;
+      const sureKapali = !document.getElementById('chkSure').checked, tam = sureKapali || !!h.bos;   // no heatmap: all of it
       document.getElementById('boslukNot').textContent = tam ? 'Hektar başına kişi (WorldPop), tüm yerleşim.'
         : 'Hektar başına kişi (WorldPop), yalnızca 15 dakikada hizmete ulaşamayan yerleşimde.';
-      const maske = tam ? null : await e.gaps(kod);
-      if (kod !== aktifKod() || tam === document.getElementById('chkSure').checked) return;   // changed meanwhile
+      const maske = tam ? null : h.sonuc ? h.sonuc.gaps : await e.gaps(h.kod);
+      if (h !== harita || sureKapali === document.getElementById('chkSure').checked) return;   // changed meanwhile
       const cv = boslukIzgara?.canvas ?? document.createElement('canvas');
       cv.width = W; cv.height = m.height;
       const ctx = cv.getContext('2d'), img = ctx.createImageData(W, m.height), px = new Uint32Array(img.data.buffer);
@@ -589,7 +805,7 @@
         const R = Math.floor(i / w100) * 4, C = (i % w100) * 4, c = sinif(kisi);
         for (let k = 0; k < 16; k++) if (bit & (1 << k)) px[(R + (k >> 2)) * W + C + (k & 3)] = c;
       }
-      const s = !tam && yh.aktif && yh.sonuc?.kod === kod ? yh.sonuc : null;   // recomputed cells around the planned points
+      const s = !tam && yh.aktif && yh.sonuc?.harita === h ? yh.sonuc : null;   // recomputed cells around the planned points
       if (s) for (let r = 0; r < s.h; r++) for (let c = 0; c < s.w; c++) {
         const o = r * s.w + c, R = s.r0 + r, C = s.c0 + c, i100 = (R >> 2) * w100 + (C >> 2);
         if (!s.active[o] || !d[i100]) continue;
@@ -623,7 +839,7 @@
         document.getElementById('yhDurum').textContent =
           `Sokak ağı hazır: ${nf.format(m.vertices)} düğüm, ${nf.format(m.edges)} yol parçası, ` +
           `${pf.format(mb)} MB, ${pf.format(yh.yuklemeMs / 1000)} s.`;
-        map.addLayer(yhFark); map.addLayer(yhBosluk); map.addLayer(yhKatman);
+        map.addLayer(hesapKatman); map.addLayer(yhFark); map.addLayer(yhBosluk); map.addLayer(yhKatman);
         document.getElementById('yhAlt').innerHTML = kategoriler.map(k => `<optgroup label="${k.ad}">` +
           k.altlar.map(a => `<option value="${a.kod}">${a.ad}</option>`).join('') + '</optgroup>').join('');
         return true;
@@ -647,15 +863,14 @@
       yhFark.setVisible(yh.aktif && document.getElementById('chkSure').checked);
       translate.setActive(yh.aktif);
       map.getTargetElement().style.cursor = yh.aktif ? 'crosshair' : '';
-      if (yh.aktif) { popup.setPosition(undefined); sorguNo++; yhAltSecimi(); yhHesapla(); }
-      else boslukCiz();   // without the planned points
+      if (yh.aktif) popupKapat();
+      guncelle();   // with or without the planned points; search results' map gives way to the chips' and returns
     }
 
-    // The subcategory to add follows the map: the chosen chip, or (for "Tümü") one of the category's own.
+    // The subcategory to add follows the map: one of those the map measures.
     function yhAltSecimi() {
       const sel = document.getElementById('yhAlt');
-      if (secim.alt) sel.value = secim.alt;
-      else if (altinKategorisi(sel.value) !== secim.kategori) sel.value = kategoriler.find(k => k.kod === secim.kategori).altlar[0].kod;
+      if (harita.altlar.size && !harita.altlar.has(sel.value)) sel.value = [...harita.altlar][0];
     }
 
     // Tie a point (EPSG:3857) to the nearest street, as step 8 ties a service: null if none within 1,200 m.
@@ -679,12 +894,11 @@
     function yhNumarala() {
       const fs = yhKaynak.getFeatures().sort((a, b) => a.get('sira') - b.get('sira'));
       fs.forEach((f, i) => f.set('no', i + 1));
-      const kod = aktifKod();
       const ul = document.getElementById('yhListe');
       ul.innerHTML = '';
       fs.forEach(f => {
         const li = document.createElement('li');
-        li.className = etkiler(f.get('alt'), kod) ? '' : 'soluk';
+        li.className = etkiler(f.get('alt')) ? '' : 'soluk';
         li.innerHTML = `<span class="no">${f.get('no')}</span><span class="ad">${ikonSvg(f.get('alt'))}${altAdi(f.get('alt'))}` +
           `<span class="not"> · sokağa ${nf.format(Math.round(f.get('snap').off))} m</span></span>`;
         const b = document.createElement('button');
@@ -724,17 +938,15 @@
       if (f) { e.preventDefault(); yhSil(f); }
     });
 
-    // Recompute the map shown now (subcategory or category) with every point that changes it.
+    // Recompute the map shown now with every point that changes it.
     async function yhHesapla() {
       if (!yh.motor) return;
-      const no = ++yh.no, kod = aktifKod();
+      const no = ++yh.no, h = harita;
       yhKatman.changed();
       document.querySelectorAll('#yhListe li').forEach((li, i) =>
-        li.className = etkiler(yhKaynak.getFeatures().find(f => f.get('no') === i + 1)?.get('alt'), kod) ? '' : 'soluk');
-      const noktalar = yhKaynak.getFeatures().filter(f => etkiler(f.get('alt'), kod));
-      const k = kategoriler.find(x => x.kod === secim.kategori);
-      const ad = secim.alt ? altAdi(secim.alt) : `${k.ad} (tümü)`;
-      document.getElementById('yhSonucBaslik').textContent = `Kazanç: ${ad}`;
+        li.className = etkiler(yhKaynak.getFeatures().find(f => f.get('no') === i + 1)?.get('alt')) ? '' : 'soluk');
+      const noktalar = yhKaynak.getFeatures().filter(f => etkiler(f.get('alt')));
+      document.getElementById('yhSonucBaslik').textContent = `Kazanç: ${h.ad}`;
       if (!noktalar.length) {
         yh.sonuc = null; farkIzgara = null; yhFark.getSource().changed();
         document.querySelector('#yhSonuc tbody').innerHTML = '';
@@ -744,15 +956,14 @@
         boslukCiz();
         return;
       }
-      const [taban, veri] = await Promise.all([yh.motor.costs(kod),
-        nufusOnbellek[kod] ??= wfs('nufus_erisim', `&CQL_FILTER=${encodeURIComponent(`kod='${kod}'`)}`)]);
+      const [taban, nufus] = await Promise.all([h.maliyet ?? yh.motor.costs(h.kod), h.nufus()]);
       if (no !== yh.no) return;   // a newer change came meanwhile
       const t0 = performance.now();
       const r = yh.motor.patch(taban, noktalar.map(f => f.get('snap')));
-      yh.sonuc = { kod, ...r };
+      yh.sonuc = { harita: h, ...r };
       farkIzgara = farkHazirla(r);
       yhFark.getSource().changed();
-      sonucYaz(r, veri);
+      sonucYaz(r, nufus);
       boslukCiz();
       yh.sonMs = performance.now() - t0;
       document.getElementById('yhNot').textContent =
@@ -760,8 +971,8 @@
         `${pf.format(r.w * r.h * 625 / 1e6)} km² yeniden hesaplandı. Haritada çerçeveli hücreler: daha yakın bir süre kuşağına geçen yerler.`;
     }
 
-    function sonucYaz(r, veri) {
-      const satir = Object.fromEntries(veri.features.map(f => [f.properties.ilce, f.properties]));
+    function sonucYaz(r, nufus) {
+      const satir = Object.fromEntries(nufus.map(p => [p.ilce, p]));
       const ilceAdi = yh.motor.m.districts;
       const toplam = [0, 0, 0];
       const satirlar = Object.entries(r.gain).map(([id, g]) => { g.forEach((v, i) => toplam[i] += v); return [ilceAdi[id], g]; })
@@ -817,7 +1028,7 @@
     // The walking-time slider drives every heatmap made so far (later ones start from its value) and the what-if
     // cells, which must keep the heatmap's shade.
     const opaklikKatmanlari = {
-      opSure: () => [...Object.values(sureKatmanlari), yhFark],
+      opSure: () => [...Object.values(sureKatmanlari), yhFark, hesapKatman],
       opBosluk: () => [yhBosluk], opHizmet: () => [hizmetler], opIlce: () => [ilceler]
     };
     for (const [id, katmanlar] of Object.entries(opaklikKatmanlari)) {
@@ -840,10 +1051,16 @@
         if (!k) kategoriler.push(k = { kod: p.kategori_kod, ad: p.kategori_ad, altlar: [] });
         k.altlar.push({ kod: p.kod, ad: p.ad, sayi: p.hizmet_sayisi });
       });
-      document.getElementById('kategori').innerHTML =
-        kategoriler.map(k => `<option value="${k.kod}">${k.ad}</option>`).join('');
+      document.getElementById('kategoriListe').append(...kategoriler.map(k => {
+        const b = document.createElement('button');
+        b.className = 'chip'; b.type = 'button'; b.dataset.kod = k.kod;
+        b.innerHTML = ikonSvg(KATEGORI_IKON[k.kod]) + k.ad;
+        b.onclick = () => kategoriDegistir(k.kod);
+        return b;
+      }));
       kategoriSec(kategoriler[0].kod);
     })();
   </script>
+  <script src="arama.js?v=20261217-3"></script>
 </body>
 </html>

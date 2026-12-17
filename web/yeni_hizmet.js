@@ -189,7 +189,7 @@ the graph's vertices are stored as offsets from the raster grid's top-left corne
           const q = new Uint16Array(b), c = new Float32Array(q.length), s = this.m.cost_scale, far = this.m.cost_far;
           for (let i = 0; i < q.length; i++) c[i] = q[i] === far ? Infinity : q[i] / s;
           return c;
-        });
+        }).catch(e => { delete this.costCache[code]; throw e; });   // a later choice tries again
       }
       return this.costCache[code];
     }
@@ -255,6 +255,64 @@ the graph's vertices are stored as offsets from the raster grid's top-left corne
         }
       }
       return touched.length;
+    }
+
+    /** Node costs to the nearest service of several published codes: the minimum, as step 8 makes a category from its
+        subcategories. */
+    nearest(costs) {
+      const c = costs[0].slice();
+      for (const o of costs.slice(1)) for (let i = 0; i < c.length; i++) if (o[i] < c[i]) c[i] = o[i];
+      return c;
+    }
+
+    /** Walking time over the whole study area by step 8's method: to the nearest of the snapped points alone (the map of
+        a search's results), or from given node costs (several chips: nearest()). Returns {minutes (Float32 per 25 m cell,
+        16 per populated 100 m cell in pop.bin's order, 4 * row + column inside it; -1 = over 15), gaps (Uint16, as
+        gap_<code>.bin), people {district: [5, 10, 15 min]}, ms}. */
+    surface(snaps, costs = null) {
+      const t0 = now();
+      const { m, xy, uv, len, offsets: offs } = this, C = m.cell, S = m.sample, nc = costs ?? this.newCost;
+      if (!costs) this.dijkstra(snaps);
+      const split = new Map();
+      for (const s of snaps) (split.get(s.edge) ?? split.set(s.edge, []).get(s.edge)).push(s);
+      // Street cells, in a frame REACH wider than the grid so that the spread needs no bounds checks.
+      const F = Math.floor(m.reach / C), fw = m.width + 2 * F, fh = m.height + 2 * F;
+      const street = new Float32Array(fw * fh).fill(Infinity);
+      for (let e = 0; e < this.ne; e++) {
+        const u = uv[2 * e], v = uv[2 * e + 1], cu = nc[u], cv = nc[v], sp = split.get(e);
+        if (cu === Infinity && cv === Infinity && !sp) continue;
+        const L = len[e], ax = xy[2 * u], ay = xy[2 * u + 1], dx = xy[2 * v] - ax, dy = xy[2 * v + 1] - ay;
+        const nseg = Math.max(1, Math.ceil(L / S));
+        for (let i = 0; i <= nseg; i++) {
+          const t = i / nseg, col = Math.floor((ax + t * dx) / C) + F, row = Math.floor(-(ay + t * dy) / C) + F;
+          if (col < 0 || row < 0 || col >= fw || row >= fh) continue;
+          const d = t * L, j = row * fw + col;
+          let c = Math.min(cu + d, cv + L - d);
+          if (sp) for (const s of sp) c = Math.min(c, s.off + Math.abs(d - s.d));
+          if (c < street[j]) street[j] = c;
+        }
+      }
+      // Spread off the street, 15-minute cut, people: populated 100 m cells only.
+      const n = this.pop.length, minutes = new Float32Array(16 * n).fill(-1), gaps = new Uint16Array(n), people = {};
+      const step = offs.map(([oy, ox]) => oy * fw + ox), dist = offs.map(o => o[2]);
+      for (let i = 0, p = 0; i < this.district.length; i++) {
+        const id = this.district[i];
+        if (!id) continue;
+        const R = Math.floor(i / m.width100) * 4 + F, Cc = (i % m.width100) * 4 + F, g = people[id] ??= [0, 0, 0], share = this.pop[p] / 16;
+        for (let k = 0; k < 16; k++) {
+          const j = (R + (k >> 2)) * fw + Cc + (k & 3);
+          let c = street[j];
+          for (let o = 0; o < step.length; o++) { const c2 = street[j + step[o]] + dist[o]; if (c2 < c) c = c2; }
+          const t = Math.fround(Math.fround(c) / m.speed);
+          if (!(t <= m.max_minutes)) { gaps[p] |= 1 << k; continue; }
+          minutes[16 * p + k] = t;
+          if (t <= 5) g[0] += share;
+          if (t <= 10) g[1] += share;
+          g[2] += share;
+        }
+        p++;
+      }
+      return { minutes, gaps, people, ms: now() - t0 };
     }
 
     /** Patch around the snapped points: before/after minutes for code's published costs `base`.
