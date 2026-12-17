@@ -49,7 +49,7 @@
     select { width: 100%; font: inherit; padding: 7px 8px; border: 1px solid #c9c9c9; border-radius: 6px;
              background: #fff; }
     /* category chips over the map's top, subcategories of the chosen one below them; the gaps let the map be dragged */
-    #kategoriler { position: absolute; top: 12px; left: 12px; right: 220px; pointer-events: none; }
+    #kategoriler { position: absolute; top: 12px; left: 12px; right: 326px; pointer-events: none; }   /* clear of #sagAlt */
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     #altlar { margin-top: 5px; padding: 3px 3px 4px 0; max-height: 108px; overflow-y: auto; }   /* three rows, then scroll */
     #altlar:empty { display: none; }
@@ -99,6 +99,7 @@
     .ol-attribution li + li { margin-top: 4px; }
 
     /* click popup */
+    .ol-overlaycontainer-stopevent { z-index: 1 !important; }   /* the popup over the cards at the bottom right, not behind them */
     .ol-overlay-container { z-index: 2; }   /* above the chips and the credits */
     #popup { background: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.25); padding: 10px 14px;
              font-size: 13px; width: 500px; max-height: 70vh; overflow-y: auto; }
@@ -131,9 +132,27 @@
     #yhSonuc td .once { display: block; font-size: 11px; color: var(--ink-3); font-weight: 400; white-space: nowrap; }
     #yhSonuc td { vertical-align: top; font-size: 12px; padding: 4px 2px; }
     #yhSonuc th { padding: 4px 2px; }
-    #haritaLejant { position: absolute; right: 10px; bottom: 12px; width: 304px; background: rgba(255,255,255,.94);
-                    border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.25); padding: 8px 12px 10px; }
-    #haritaLejant .not { margin: 0; }
+    /* cards at the map's bottom right, below the credits: in a low window the population table scrolls, the legend stays whole */
+    #sagAlt { position: absolute; top: 50px; right: 10px; bottom: 12px; width: 304px; display: flex; flex-direction: column;
+              justify-content: flex-end; gap: 8px; pointer-events: none; }
+    .pencere { flex: none; background: rgba(255,255,255,.94); border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.25);
+               padding: 8px 12px 10px; pointer-events: auto; }
+    .pencere .not { margin: 0; }
+    /* title row with the fold button; a folded card keeps only this row */
+    .pencere-baslik { display: flex; align-items: center; gap: 8px; margin: -2px -6px 4px 0; }
+    .pencere-baslik > :first-child { flex: 1; margin: 0; color: var(--ink-3); }
+    .pencere-baslik:has([aria-expanded="false"]) { margin-bottom: -2px; }
+    .daralt { flex: none; display: flex; padding: 3px; border: 0; border-radius: 4px; background: none; color: var(--ink-2);
+              cursor: pointer; }
+    .daralt:hover { background: #eef1f5; }
+    .daralt svg { transition: transform .15s; }
+    .daralt[aria-expanded="false"] svg { transform: rotate(180deg); }
+    /* in a low window only the table scrolls, its title row (and fold button) stays */
+    #nufusKutu { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    #nufusIcerik { min-height: 0; overflow-y: auto; }
+    #nufusKutu :is(th, td) { padding: 3px 4px; white-space: nowrap; }
+    #nufusKutu td.cubuk { width: 60px; }
+    #nufusKutu .not { margin-top: 6px; }
     #haritaLejant .not:empty { display: none; }
     #haritaLejant label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
     #haritaLejant input { margin: 0; }
@@ -203,14 +222,6 @@
       <p class="not" id="yhNot"></p>
     </div>
 
-    <h2 id="nufusBaslik">Nüfusun erişimi</h2>
-    <table id="nufus" aria-describedby="nufusNot">
-      <thead><tr><th>İlçe</th><th>5 dk</th><th>10 dk</th><th>15 dk</th><th></th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <p class="not" id="nufusNot">İlçe nüfusunun (WorldPop 2025) yüzde kaçı seçili hizmete 5, 10 ve 15 dakikalık yürüme
-      mesafesinde. Çubuk: 15 dakika.</p>
-
     <p class="not">Haritaya tıklayın: o noktadan her alt kategoriye yürüme süresi.<br>
       Hizmet verisi OSM'deki kadardır; eksik hizmetler haritayı olduğundan kötü gösterir.</p>
   </aside>
@@ -220,9 +231,29 @@
     <div class="chips" id="kategoriListe" role="group" aria-label="Kategori"></div>
     <div class="chips" id="altlar" role="group" aria-label="Alt kategori"></div>
   </div>
-  <!-- Legend and layer list, over the map in its bottom-right corner.
-       Each layer has its checkbox and opacity slider here; a map's colour scale is shown while that map is on. -->
-  <div id="haritaLejant" class="lejant" role="group" aria-label="Katmanlar ve lejant">
+  <!-- Two cards over the map in its bottom-right corner: the population table, and below it the legend and layer list.
+       Each layer has its checkbox and opacity slider there; a map's colour scale is shown while that map is on. -->
+  <div id="sagAlt">
+  <section id="nufusKutu" class="pencere" aria-labelledby="nufusBaslik">
+    <div class="pencere-baslik">
+      <h2 id="nufusBaslik" class="katman-baslik">Nüfusun erişimi</h2>
+      <button type="button" class="daralt" aria-expanded="true" aria-controls="nufusIcerik" aria-label="Nüfus tablosu" title="Daralt"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div id="nufusIcerik">
+    <table id="nufus" aria-describedby="nufusNot">
+      <thead><tr><th>İlçe</th><th>5 dk</th><th>10 dk</th><th>15 dk</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="not" id="nufusNot">İlçe nüfusunun (WorldPop 2025) yüzde kaçı seçili hizmete 5, 10 ve 15 dakikalık yürüme
+      mesafesinde. Çubuk: 15 dakika.</p>
+    </div>
+  </section>
+  <div id="haritaLejant" class="pencere lejant" role="group" aria-label="Katmanlar ve lejant">
+    <div class="pencere-baslik">
+      <span class="katman-baslik">Katmanlar</span>
+      <button type="button" class="daralt" aria-expanded="true" aria-controls="lejantIcerik" aria-label="Katmanlar ve lejant" title="Daralt"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div id="lejantIcerik">
     <div class="katman-satir">
       <label class="katman-baslik"><input type="checkbox" id="chkSure" checked autocomplete="off"> Yürüme süresi</label>
       <input type="range" id="opSure" min="0" max="100" value="82" autocomplete="off" aria-label="Yürüme süresi opaklığı" title="Opaklık"><output for="opSure"></output>
@@ -259,6 +290,8 @@
         <input type="range" id="opIlce" min="0" max="100" value="100" autocomplete="off" aria-label="İlçe sınırları opaklığı" title="Opaklık"><output for="opIlce"></output>
       </div>
     </div>
+    </div>
+  </div>
   </div>
   <div id="popup"><button class="kapat" aria-label="Kapat">×</button><div id="popupIcerik"></div></div>
   <div id="ipucu"></div>
@@ -1088,6 +1121,14 @@
     for (const id of ['chkSure', 'chkHizmet', 'chkIlce']) document.getElementById(id).dispatchEvent(new Event('change'));
     // Any box ticked or slider let go (not every step of a drag: browsers limit how often an address may change).
     document.getElementById('haritaLejant').addEventListener('change', adresYaz);
+
+    // ---- Fold buttons of the two cards at the bottom right (table, legend) ---------------------------------
+    for (const b of document.querySelectorAll('.daralt')) b.onclick = () => {
+      const acik = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', acik);
+      b.title = acik ? 'Daralt' : 'Genişlet';
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !acik;
+    };
 
     // ---- Opacity sliders ----------------------------------------------------------------------------
     // The walking-time slider drives every heatmap made so far (later ones start from its value) and the what-if
