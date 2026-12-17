@@ -88,18 +88,26 @@
     #yhSonuc td .once { display: block; font-size: 11px; color: var(--ink-3); font-weight: 400; white-space: nowrap; }
     #yhSonuc td { vertical-align: top; font-size: 12px; padding: 4px 2px; }
     #yhSonuc th { padding: 4px 2px; }
-    #haritaLejant { position: absolute; right: 10px; bottom: 40px; width: 250px; background: rgba(255,255,255,.94);
+    #haritaLejant { position: absolute; right: 10px; bottom: 40px; width: 290px; background: rgba(255,255,255,.94);
                     border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.25); padding: 8px 12px 10px; }
     #haritaLejant .not { margin: 0; }
     #haritaLejant .not:empty { display: none; }
     #haritaLejant label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
     #haritaLejant input { margin: 0; }
+    /* one row per layer: checkbox and name on the left, opacity slider on the right (only while the layer is on) */
+    .katman-satir { display: flex; align-items: center; gap: 6px; }
+    .katman-satir label { flex: 1; white-space: nowrap; }
+    .katman-satir input[type="range"] { flex: none; width: 64px; height: 16px; cursor: pointer; }
+    .katman-satir output { flex: none; width: 34px; text-align: right; font-size: 12px; color: var(--ink-2);
+                           font-variant-numeric: tabular-nums; }
+    .katman-satir:has(input[type="checkbox"]:not(:checked)) :is(input[type="range"], output) { visibility: hidden; }
     .katman-baslik { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2);
-                     font-weight: 600; margin: 0 0 6px; }
+                     font-weight: 600; }
+    .katman-satir:has(.katman-baslik) { margin-bottom: 6px; }
     #sureLejant { margin-bottom: 10px; }
     #yhBoslukLejant { margin-bottom: 10px; }
     .katman-diger { border-top: 1px solid var(--line); padding-top: 8px; font-size: 13px; color: var(--ink-2); }
-    .katman-diger label + label { margin-top: 4px; }
+    .katman-diger .katman-satir + .katman-satir { margin-top: 4px; }
     .simge { flex: none; display: inline-block; width: 18px; }
     .simge.nokta { width: 9px; height: 9px; margin: 0 4.5px; border-radius: 50%; background: #1f1f1f;
                    box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.2px #bbb; }
@@ -156,9 +164,12 @@
   </aside>
   <div id="map"></div>
   <!-- Legend and layer list, over the map in its bottom-right corner (above OpenLayers' attribution button).
-       Each layer has its checkbox here; a map's colour scale is shown while that map is on. -->
+       Each layer has its checkbox and opacity slider here; a map's colour scale is shown while that map is on. -->
   <div id="haritaLejant" class="lejant" role="group" aria-label="Katmanlar ve lejant">
-    <label class="katman-baslik"><input type="checkbox" id="chkSure" checked> Yürüme süresi</label>
+    <div class="katman-satir">
+      <label class="katman-baslik"><input type="checkbox" id="chkSure" checked> Yürüme süresi</label>
+      <input type="range" id="opSure" min="0" max="100" value="82" autocomplete="off" aria-label="Yürüme süresi opaklığı" title="Opaklık"><output for="opSure"></output>
+    </div>
     <div id="sureLejant">
       <div class="bantlar">
         <div class="bant"><span style="background: var(--bant-1)"></span>0–5 dk</div>
@@ -166,7 +177,10 @@
         <div class="bant"><span style="background: var(--bant-3)"></span>10–15 dk</div>
       </div>
     </div>
-    <label class="katman-baslik"><input type="checkbox" id="chkBosluk"> Nüfus yoğunluğu</label>
+    <div class="katman-satir">
+      <label class="katman-baslik"><input type="checkbox" id="chkBosluk"> Nüfus yoğunluğu</label>
+      <input type="range" id="opBosluk" min="0" max="100" value="85" autocomplete="off" aria-label="Nüfus yoğunluğu opaklığı" title="Opaklık"><output for="opBosluk"></output>
+    </div>
     <div class="not" id="katmanDurum" role="status"></div>
     <div id="yhBoslukLejant" hidden>
       <div class="bantlar">
@@ -179,8 +193,14 @@
     <!-- What is left uncoloured: depends on which of the two maps are on (lejantGuncelle). -->
     <div class="bos" id="renksiz"><span></span><span id="renksizMetin">15 dk'dan uzak ya da yerleşim dışı: renksiz</span></div>
     <div class="katman-diger">
-      <label><input type="checkbox" id="chkHizmet" checked><span class="simge nokta"></span>Hizmet noktaları</label>
-      <label><input type="checkbox" id="chkIlce" checked><span class="simge cizgi"></span>İlçe sınırları</label>
+      <div class="katman-satir">
+        <label><input type="checkbox" id="chkHizmet" checked><span class="simge nokta"></span>Hizmet noktaları</label>
+        <input type="range" id="opHizmet" min="0" max="100" value="100" autocomplete="off" aria-label="Hizmet noktaları opaklığı" title="Opaklık"><output for="opHizmet"></output>
+      </div>
+      <div class="katman-satir">
+        <label><input type="checkbox" id="chkIlce" checked><span class="simge cizgi"></span>İlçe sınırları</label>
+        <input type="range" id="opIlce" min="0" max="100" value="100" autocomplete="off" aria-label="İlçe sınırları opaklığı" title="Opaklık"><output for="opIlce"></output>
+      </div>
     </div>
   </div>
   <div id="popup"><button class="kapat" aria-label="Kapat">×</button><div id="popupIcerik"></div></div>
@@ -220,6 +240,9 @@
       })
     });
 
+    // A layer's opacity (0-1) is its slider's value in the legend card; the starting values are in the markup.
+    const opaklik = id => document.getElementById(id).value / 100;
+
     // Walking-time heatmaps: one cached tile layer per category, made on first use and then kept, so
     // switching back to a category needs no new requests. Only the chosen one is visible.
     const sureKatmanlari = {};
@@ -228,7 +251,7 @@
         // Its own class name gives the heatmap its own canvas (OpenLayers otherwise draws layers with the same class
         // on one shared canvas), so the what-if tool can cut its changed cells out without touching the basemap.
         sureKatmanlari[kod] = new ol.layer.Tile({
-          opacity: 0.82, visible: false, zIndex: 1, className: 'ol-layer sure-katmani',
+          opacity: opaklik('opSure'), visible: false, zIndex: 1, className: 'ol-layer sure-katmani',
           source: new ol.source.XYZ({ url: tms(`sure_${kod}`, 'png'), crossOrigin: 'anonymous', transition: 0 })
         });
         sureKatmanlari[kod].on('postrender', farkKes);
@@ -485,7 +508,7 @@
 
     // Cells that moved into a nearer band, in the band's colour, outlined: "planned".
     let farkIzgara = null;
-    const yhFark = izgaraKatmani(1.5, 0.82, () => farkIzgara);
+    const yhFark = izgaraKatmani(1.5, opaklik('opSure'), () => farkIzgara);
     // The changed cells are cut out of the heatmap underneath (right after it is drawn), so their new colour is laid
     // on the basemap once, as the heatmap's own cells are. Painted over the old colour, two see-through blues stacked
     // into a darker shade than the same band next to it.
@@ -530,7 +553,7 @@
     // Gap layer: the 25 m cells over 15 minutes from the chosen map (after the planned points) where people live,
     // coloured by how densely their hectare is populated. They are exactly the cells the heatmap leaves empty.
     let boslukIzgara = null;
-    const yhBosluk = izgaraKatmani(1.4, 0.85, () => boslukIzgara);
+    const yhBosluk = izgaraKatmani(1.4, opaklik('opBosluk'), () => boslukIzgara);
     function lejantGuncelle() {
       const sure = document.getElementById('chkSure').checked, bosluk = yhBosluk.getVisible();
       document.getElementById('sureLejant').hidden = !sure;
@@ -789,6 +812,23 @@
       yhBosluk.setVisible(e.target.checked);
       boslukCiz();
     };
+
+    // ---- Opacity sliders ----------------------------------------------------------------------------
+    // The walking-time slider drives every heatmap made so far (later ones start from its value) and the what-if
+    // cells, which must keep the heatmap's shade.
+    const opaklikKatmanlari = {
+      opSure: () => [...Object.values(sureKatmanlari), yhFark],
+      opBosluk: () => [yhBosluk], opHizmet: () => [hizmetler], opIlce: () => [ilceler]
+    };
+    for (const [id, katmanlar] of Object.entries(opaklikKatmanlari)) {
+      const surgu = document.getElementById(id);
+      const uygula = () => {
+        katmanlar().forEach(l => l.setOpacity(opaklik(id)));
+        surgu.nextElementSibling.value = `%${surgu.value}`;
+      };
+      surgu.oninput = uygula;
+      uygula();
+    }
 
     // ---- Start: read the category tree --------------------------------------------------------------
     (async () => {
