@@ -147,8 +147,10 @@ export const map = new ol.Map({
   // no double-click zoom: a click then shows its walking times at once ('singleclick' waits 250 ms to rule out a double click)
   interactions: ol.interaction.defaults.defaults({ doubleClickZoom: false }),
   view: new ol.View({
-    center: ol.proj.fromLonLat([32.80, 39.93]), zoom: 11, minZoom: 9, maxZoom: 18,
-    // keep the view on the area the basemap covers
-    extent: ALAN, constrainOnlyCenter: true
+    center: ol.proj.fromLonLat([32.80, 39.93]), zoom: 11, maxZoom: 18,
+    // The whole viewport stays inside the area the basemap covers, so no empty space past its tiles shows. This also
+    // sets how far out one can zoom (the area just fills the window's narrower side) and is resolved again on resize.
+    // No elastic overshoot past the edges or the zoom limits.
+    extent: ALAN, smoothExtentConstraint: false, smoothResolutionConstraint: false
   })
 });
