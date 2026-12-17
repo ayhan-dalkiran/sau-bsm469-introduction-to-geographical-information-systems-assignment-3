@@ -1,0 +1,92 @@
+// Tests of the page's walking-time engine (web/js/motor.js).  Run:  node --test tests/
+// The tests on real data need web/data/ (written by step 8); they are skipped without it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { TM, Heap, Engine } from '../web/js/motor.js';
+
+const DATA = new URL('../web/data/', import.meta.url);
+const haveData = fs.existsSync(new URL('manifest.json', DATA));
+
+test('TM matches PostGIS for EPSG:5255 (to the millimetre)', () => {
+  // ST_Transform(ST_SetSRID(ST_MakePoint(lon, lat), 4326), 5255), PostGIS 3.5
+  const ref = [[32.85412, 39.92077, 487528.3561508827, 4420742.005289189],
+               [32.30, 39.55, 439833.48278584355, 4379799.425086581],
+               [33.20, 40.20, 517028.84599792055, 4451755.524914407],
+               [32.70, 40.05, 474400.51738981693, 4435123.910059506]];
+  for (const [lon, lat, E, N] of ref) {
+    const [e, n] = TM.fwd(lon, lat);
+    assert.ok(Math.abs(e - E) < 1e-3 && Math.abs(n - N) < 1e-3, `fwd ${lon} ${lat}: ${e} ${n}`);
+    const [lo, la] = TM.inv(E, N);
+    assert.ok(Math.abs(lo - lon) < 1e-8 && Math.abs(la - lat) < 1e-8, `inv ${E} ${N}: ${lo} ${la}`);
+    const [x, y] = TM.to3857(E, N), [e2, n2] = TM.from3857(x, y);
+    assert.ok(Math.abs(e2 - E) < 1e-3 && Math.abs(n2 - N) < 1e-3, 'EPSG:3857 round trip');
+  }
+});
+
+test('Heap pops keys in order', () => {
+  const h = new Heap(4), keys = Array.from({ length: 1000 }, (_, i) => (i * 7919) % 1009 + 0.5);
+  keys.forEach((k, i) => h.push(k, i));
+  const out = [];
+  while (h.n) { const v = h.pop(); assert.equal(h.top, keys[v]); out.push(h.top); }
+  assert.deepEqual(out, [...keys].sort((a, b) => a - b));
+});
+
+// A small hand-made network: one 400 m street, origin of the grid at (0, 0).
+test('snap and Dijkstra on a tiny network', () => {
+  const m = { cell: 25, width: 40, height: 40, width100: 10, height100: 10, vertices: 3, edges: 2, speed: 80,
+              max_minutes: 15, reach: 80, sample: 10, origin: [0, 0] };
+  const xy = new Float32Array([100, -500, 300, -500, 500, -500]), uv = new Uint32Array([0, 1, 1, 2]);
+  const e = new Engine(m, xy, uv, new Uint8Array(100), new Float32Array(0), null);
+  const s = e.snap(250, -530);
+  assert.equal(s.edge, 0);
+  assert.ok(Math.abs(s.off - 30) < 1e-9 && Math.abs(s.d - 150) < 1e-9 && s.L === 200);
+  e.dijkstra([s]);
+  assert.deepEqual([...e.newCost], [30 + 150, 30 + 50, 30 + 50 + 200]);
+  assert.equal(e.snap(250, -2000), null, 'nothing within 1,200 m');
+});
+
+async function engine() {
+  const read = n => fs.readFileSync(new URL(n, DATA));
+  return Engine.load(async n => { const b = read(n); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); },
+                     async n => JSON.parse(read(n)));
+}
+
+test('surface() reproduces the published maps of step 8', { skip: !haveData && 'no web/data/' }, async () => {
+  const e = await engine();
+  for (const code of e.m.codes) {
+    const own = e.surface([], await e.costs(code)).gaps, pub = await e.gaps(code);
+    let diff = 0;
+    for (let i = 0; i < own.length; i++) for (let x = own[i] ^ pub[i]; x; x &= x - 1) diff++;
+    // PyQGIS rasterises in float64, the browser in float32: a few cells at exactly 15 minutes may fall either way.
+    assert.ok(diff / (16 * own.length) < 1e-4, `${code}: ${diff} of ${16 * own.length} cells differ`);
+  }
+});
+
+test('patch() agrees with a full recomputation', { skip: !haveData && 'no web/data/' }, async () => {
+  const e = await engine(), m = e.m;
+  const places = [[32.85412, 39.92077], [32.62, 39.97], [32.86, 39.99], [32.86, 39.98]];   // Kızılay, Sincan, Keçiören
+  for (const [code, n] of [['eczane', 1], ['saglik', 2], ['otobus', 4]]) {
+    const snaps = places.slice(0, n).map(([lon, lat]) => e.snap(...e.toOff(...TM.fwd(lon, lat))));
+    const base = await e.costs(code), p = e.patch(base, snaps);
+    const before = e.surface([], base);
+    // after: the published node costs lowered by the points' own Dijkstra, as patch() does inside its frame
+    e.dijkstra(snaps);
+    const after = e.surface(snaps, Float64Array.from(base, (c, i) => Math.min(c, e.newCost[i])));
+    let cells = 0;
+    for (let r = 0; r < p.h; r++) for (let c = 0; c < p.w; c++) {
+      const o = r * p.w + c, R = p.r0 + r, C = p.c0 + c, q = e.popIdx[(R >> 2) * m.width100 + (C >> 2)];
+      if (!p.active[o] || q < 0) continue;
+      const k = 16 * q + 4 * (R & 3) + (C & 3);
+      assert.equal(p.before[o], before.minutes[k]);
+      assert.equal(p.after[o], after.minutes[k]);
+      cells++;
+    }
+    assert.ok(cells > 1000, `${code}: ${cells} cells compared`);
+    // people gained within 5, 10 and 15 minutes, per district
+    for (const [id, g] of Object.entries(p.gain)) for (let t = 0; t < 3; t++) {
+      const want = after.people[id][t] - before.people[id][t];
+      assert.ok(Math.abs(g[t] - want) < 1e-6 * Math.max(1, before.people[id][t]), `${code} district ${id}: ${g[t]} vs ${want}`);
+    }
+  }
+});

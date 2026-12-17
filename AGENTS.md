@@ -28,5 +28,8 @@ Rules for AI coding agents working in this folder. README.md describes the proje
 - **Network:** overpass-api.de bans this network, so use the Geofabrik extract in `data/raw/` and don't switch to
   other Overpass mirrors. The connection drops often. Give every download resume and retry: write to `.part`, then
   rename.
+- **Web page:** after changing a file in `web/js/` or `web/stil.css`, run `python3 scripts/web_versions.py`
+  (the server sends no caching rules, so browsers otherwise keep old copies). After changing `web/js/motor.js`, run
+  `node --test tests/`.
 - **Confirm before long rebuilds that change results** (category lists, colours, study area). The user has
   confirmed the current choices; don't reopen them.

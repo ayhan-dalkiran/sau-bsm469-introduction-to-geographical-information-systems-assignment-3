@@ -50,6 +50,10 @@ Neither file is in the repository and no script downloads them: put both in `dat
    files in `scripts/` and `sql/`.
 2. Serve the page with `python3 -m http.server 8000 --bind 0.0.0.0 -d web` and open http://localhost:8000.
 
+The page's code is in `web/js/`, one ES module per part of the page (`web/js/ortak.js` lists them). After changing it
+or `web/stil.css`, run `python3 scripts/web_versions.py`: it gives `web/index.html` new cache versions, so browsers
+load the new files. `node --test tests/` tests the walking-time engine (`web/js/motor.js`) against step 8's results.
+
 ## Updating the services
 
 Edit the table `hizmetler` in QGIS, using the PostGIS connection above:
@@ -66,7 +70,7 @@ The project's own code (scripts, SQL, styles, web page) is under the [MIT Licens
 their own licenses:
 
 - **OpenLayers** (`web/lib/ol/`): BSD 2-Clause, see `web/lib/ol/LICENSE.md`.
-- **Maki icons** (`web/lib/maki/`, also embedded in `web/ikonlar.js`): CC0 1.0, see `web/lib/maki/LICENSE.txt`.
+- **Maki icons** (`web/lib/maki/`, also embedded in `web/js/ikonlar.js`): CC0 1.0, see `web/lib/maki/LICENSE.txt`.
 - **`config/osmconf.ini`:** derived from GDAL's file of the same name (MIT, © the GDAL contributors).
 - **Data** (not in the repository): © OpenStreetMap contributors, ODbL 1.0; WorldPop, CC BY 4.0. Maps and files made
   from them must credit both.
