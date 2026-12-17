@@ -23,8 +23,7 @@ Status (2026-12-17): the pipeline and the page are done and verified. Still open
 started unasked: the QGIS project for the report's maps, the Turkish report, the presentation. Greedy
 "best location" suggestions in the what-if tool were never started: ask the user first.
 
-`NEXT_SESSION_PROMPT.md` is an old brief whose tasks are all done. `NEW_SESSION_PROMPT.md`, if it reappears, is
-obsolete: ignore it.
+`NEW_SESSION_PROMPT.md`, if it reappears, is obsolete: ignore it.
 
 ## Hard rules
 
