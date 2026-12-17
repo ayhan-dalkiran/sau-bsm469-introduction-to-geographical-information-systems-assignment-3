@@ -14,25 +14,23 @@
       --bant-1: #002c60; --bant-2: #1460bc; --bant-3: #519ced;
       /* gap layer (people over 15 minutes per hectare): a second sequential context, so orange (dataviz skill) */
       --bosluk-1: #6b2801; --bosluk-2: #a74304; --bosluk-3: #f66503;
+      /* people the planned services bring within a time (what-if) */
+      --kazanc: #2f9e44; --kazanc-yazi: #2b7a3b;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; font-family: system-ui, "Segoe UI", "DejaVu Sans", sans-serif;
                  color: var(--ink); font-size: 14px; }
-    #map { position: absolute; inset: 0 0 0 360px; }
+    #map { position: absolute; inset: 0; }
 
-    #panel { position: absolute; inset: 0 auto 0 0; width: 360px; overflow-y: auto; background: var(--surface);
-             border-right: 1px solid var(--line); margin-top: 64px; padding: 4px 18px 24px; }
-
-    /* search bar: fixed above the panel, its results over the panel (web/arama.js) */
-    #arama { position: absolute; z-index: 2; top: 0; left: 0; width: 360px; height: 64px; padding: 10px 12px;
-             background: var(--surface); border-right: 1px solid var(--line); }
+    /* search bar: over the map's top left, its results below it (web/arama.js) */
+    #arama { position: absolute; z-index: 2; top: 12px; left: 12px; width: 360px; }
     .arama-cubuk { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 8px 0 14px; background: #fff;
                    border-radius: 22px; box-shadow: 0 1px 5px rgba(0,0,0,.3); color: var(--ink-2); }
     .arama-cubuk:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 1px 5px rgba(0,0,0,.3); }
     #aramaGoster { display: flex; border: 0; background: none; padding: 6px; margin-left: -6px; cursor: pointer; color: inherit; }
     #aramaKutu { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); }
     #aramaSil { border: 0; background: none; font-size: 20px; line-height: 1; padding: 6px 8px; cursor: pointer; color: var(--ink-2); }
-    .arama-sonuc { position: absolute; top: 60px; left: 12px; right: 12px; background: #fff; border-radius: 12px; overflow: hidden;
+    .arama-sonuc { position: absolute; top: 52px; left: 0; right: 0; background: #fff; border-radius: 12px; overflow: hidden;
                    box-shadow: 0 3px 12px rgba(0,0,0,.3); }
     #aramaListe { margin: 0; padding: 6px 0; list-style: none; max-height: calc(100vh - 90px); overflow-y: auto; }
     #aramaListe li { display: grid; grid-template-columns: 16px 1fr; column-gap: 12px; align-items: center; padding: 7px 14px;
@@ -42,14 +40,13 @@
     #aramaListe .alt2 { grid-column: 2; font-size: 12px; color: var(--ink-2); }
     #aramaDurum { padding: 10px 14px; font-size: 13px; color: var(--ink-2); }
     #aramaDurum:empty { display: none; }
-    h1 { font-size: 18px; margin: 0 0 4px; line-height: 1.25; }
-    .alt { color: var(--ink-2); margin: 0 0 14px; line-height: 1.4; }
     h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3);
          margin: 18px 0 8px; font-weight: 600; }
     select { width: 100%; font: inherit; padding: 7px 8px; border: 1px solid #c9c9c9; border-radius: 6px;
              background: #fff; }
-    /* category chips over the map's top, subcategories of the chosen one below them; the gaps let the map be dragged */
-    #kategoriler { position: absolute; top: 12px; left: 12px; right: 326px; pointer-events: none; }   /* clear of #sagAlt */
+    /* category chips over the map's top, right of the search bar and clear of #sagAlt; subcategories of the chosen one
+       below them; the gaps let the map be dragged */
+    #kategoriler { position: absolute; top: 12px; left: 384px; right: 326px; pointer-events: none; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     #altlar { margin-top: 5px; padding: 3px 3px 4px 0; max-height: 108px; overflow-y: auto; }   /* three rows, then scroll */
     #altlar:empty { display: none; }
@@ -81,11 +78,15 @@
     tr.toplam td { font-weight: 600; border-top: 2px solid #bdbdbd; }
     td.cubuk { width: 70px; }
     .cubuk div { height: 8px; border-radius: 0 4px 4px 0; background: var(--accent); }
-    .cubuk .iz { background: #eee; border-radius: 4px; }
+    .cubuk .iz { display: flex; background: #eee; border-radius: 4px; }
+    .cubuk .iz div:not(:last-child) { border-radius: 0; }
+    /* what-if gains in the population table: the share with the planned points, the people it adds, green in the bar */
+    .cubuk .artis { min-width: 2px; background: var(--kazanc); }
+    td.artis b { font-weight: 600; }
+    td.artis span { display: block; font-size: 11px; color: var(--kazanc-yazi); }
     .not { color: var(--ink-3); font-size: 12px; line-height: 1.45; margin-top: 8px; }
 
-    /* OpenLayers' own controls: credits top right, zoom buttons bottom left (the chips take the top left) */
-    .ol-zoom { top: auto; bottom: 12px; left: 12px; }
+    /* OpenLayers' own controls: credits top right; the zoom buttons sit beside the mode switch (#zoomYeri) */
     .ol-rotate { top: 52px; right: 10px; }
     .ol-attribution { top: 12px; right: 10px; bottom: auto; max-width: 340px; flex-flow: row-reverse; align-items: flex-start;
                       border-radius: 8px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); z-index: 1; }
@@ -116,7 +117,6 @@
     /* "Yeni hizmet ekle" (what-if) */
     .dugme { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid #c9c9c9; border-radius: 6px;
              background: #fff; color: var(--ink); cursor: pointer; }
-    .dugme[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
     .dugme:disabled { opacity: .5; cursor: default; }
     .dugmeler { display: flex; gap: 6px; margin: 8px 0; }
     .etiket { display: block; font-size: 12px; color: var(--ink-2); margin: 10px 0 4px; }
@@ -129,9 +129,32 @@
     #yhListe .ad { flex: 1; }
     #yhListe button { border: 0; background: none; color: var(--ink-3); cursor: pointer; font: inherit; font-size: 12px;
                       text-decoration: underline; }
-    #yhSonuc td .once { display: block; font-size: 11px; color: var(--ink-3); font-weight: 400; white-space: nowrap; }
-    #yhSonuc td { vertical-align: top; font-size: 12px; padding: 4px 2px; }
-    #yhSonuc th { padding: 4px 2px; }
+    /* bottom left: the planned points' card (what-if mode only), above the mode switch and the zoom buttons */
+    #solAlt { position: absolute; top: 68px; left: 12px; bottom: 12px; width: 304px; display: flex; flex-direction: column;
+              justify-content: flex-end; align-items: flex-start; gap: 8px; pointer-events: none; }
+    #yhKutu { width: 100%; flex: 0 1 auto; min-height: 0; max-height: 60vh; display: flex; flex-direction: column; overflow-y: auto; }
+    #yhKutu[hidden] { display: none; }
+    #yhKutu > * { flex: none; }
+    #yhKutu .pencere-baslik { margin-bottom: 0; }
+    #yhKutu .not { margin-top: 6px; }
+    #yhKutu .not:empty { display: none; }
+    /* the list scrolls, down to three rows; in a lower window the whole card scrolls */
+    #yhKutu #yhListe { flex: 0 1 auto; min-height: 84px; overflow-y: auto; }
+    #yhKutu #yhListe:empty { min-height: 0; margin: 0; }
+    #yhDurum { margin: 0; padding: 6px 12px; }
+    #yhDurum:empty { display: none; }
+    .alt-cubuk { display: flex; gap: 8px; pointer-events: auto; }
+    .kip, #zoomYeri .ol-zoom { display: flex; gap: 2px; padding: 3px; background: #fff; border-radius: 999px;
+                               box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+    .kip button { height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 13px;
+                  color: var(--ink); cursor: pointer; white-space: nowrap; }
+    .kip button:hover { background: #f1f3f4; }
+    .kip button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .kip button:disabled { opacity: .5; cursor: default; }
+    #zoomYeri .ol-zoom { position: static; }
+    #zoomYeri .ol-zoom button { width: 30px; height: 30px; margin: 0; border-radius: 50%; background: none; color: var(--ink);
+                                font-size: 20px; font-weight: 400; line-height: 1; }
+    #zoomYeri .ol-zoom button:hover { background: #f1f3f4; }
     /* cards at the map's bottom right, below the credits: in a low window the population table scrolls, the legend stays whole */
     #sagAlt { position: absolute; top: 50px; right: 10px; bottom: 12px; width: 304px; display: flex; flex-direction: column;
               justify-content: flex-end; gap: 8px; pointer-events: none; }
@@ -193,38 +216,6 @@
       <div id="aramaDurum" role="status"></div>
     </div>
   </div>
-  <aside id="panel">
-    <h1>Ankara: hizmetlere kaç dakika yürüme mesafesindeyiz?</h1>
-    <p class="alt">Her noktadan, sokak ağı üzerinden en yakın hizmete yürüme süresi (80 m/dk). Renk 0–5, 5–10 ve 10–15
-      dakikayı gösterir; 15 dakikadan uzak yerler renksizdir.</p>
-
-    <h2>Yeni hizmet ekle: ne değişirdi?</h2>
-    <p class="not" style="margin-top:0">Haritaya varsayımsal hizmet noktaları koyun: yürüme süresinin nerede kısaldığını ve
-      kaç kişinin 5, 10, 15 dakikaya girdiğini hemen görün. Noktalar yalnızca bu sayfada durur, veritabanına yazılmaz.</p>
-    <button type="button" class="dugme" id="yhAc" aria-pressed="false">Yeni hizmet ekle</button>
-    <div class="not" id="yhDurum" role="status"></div>
-    <div id="yhPanel" hidden>
-      <label class="etiket" for="yhAlt">Eklenecek hizmet</label>
-      <select id="yhAlt"></select>
-      <p class="not">Haritaya tıklayın: nokta ekler. Noktayı sürükleyin: taşır. Sağ tık ya da listede “sil”: siler.
-        Kesik çizgi noktayı bağlandığı sokağa gösterir.</p>
-      <ol id="yhListe"></ol>
-      <div class="dugmeler">
-        <button type="button" class="dugme" id="yhTemizle">Tümünü sil</button>
-        <button type="button" class="dugme" id="yhIndir">GeoJSON indir</button>
-      </div>
-      <h3 id="yhSonucBaslik" style="font-size:13px;margin:14px 0 6px">Kazanç</h3>
-      <table id="yhSonuc">
-        <thead><tr><th>İlçe</th><th>5 dk</th><th>10 dk</th><th>15 dk</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <p class="not">Üstte: süreye yeni giren kişi. Altta: ilçe nüfusunun yüzdesi, önce→sonra.</p>
-      <p class="not" id="yhNot"></p>
-    </div>
-
-    <p class="not">Haritaya tıklayın: o noktadan her alt kategoriye yürüme süresi.<br>
-      Hizmet verisi OSM'deki kadardır; eksik hizmetler haritayı olduğundan kötü gösterir.</p>
-  </aside>
   <div id="map"></div>
   <!-- Category chips: made an OpenLayers control below, which puts them on the map. -->
   <div id="kategoriler">
@@ -245,7 +236,7 @@
       <tbody></tbody>
     </table>
     <p class="not" id="nufusNot">İlçe nüfusunun (WorldPop 2025) yüzde kaçı seçili hizmete 5, 10 ve 15 dakikalık yürüme
-      mesafesinde. Çubuk: 15 dakika.</p>
+      (80 m/dk) mesafesinde. Çubuk: 15 dakika. Hizmet verisi OSM'deki kadardır; eksik hizmetler oranları düşürür.</p>
     </div>
   </section>
   <div id="haritaLejant" class="pencere lejant" role="group" aria-label="Katmanlar ve lejant">
@@ -292,6 +283,33 @@
     </div>
     </div>
   </div>
+  </div>
+  <!-- Bottom left: the mode switch and the zoom buttons; above them, in the what-if mode, the planned points. -->
+  <div id="solAlt">
+    <section id="yhKutu" class="pencere" aria-labelledby="yhBaslik" hidden>
+      <div class="pencere-baslik"><h2 id="yhBaslik" class="katman-baslik">Yeni hizmetler</h2></div>
+      <label class="etiket" for="yhAlt">Eklenecek hizmet</label>
+      <select id="yhAlt"></select>
+      <p class="not">Haritaya tıklayın: nokta ekler. Noktayı sürükleyin: taşır. Sağ tık ya da listede “sil”: siler.
+        Kesik çizgi noktayı bağlandığı sokağa gösterir. Noktalar yalnızca bu sayfada durur, veritabanına yazılmaz.</p>
+      <ol id="yhListe"></ol>
+      <div class="dugmeler">
+        <button type="button" class="dugme" id="yhTemizle">Tümünü sil</button>
+        <button type="button" class="dugme" id="yhIndir">GeoJSON indir</button>
+      </div>
+      <p class="not" id="yhNot"></p>
+      <p class="not" id="yhBilgi"></p>
+    </section>
+    <div class="pencere not" id="yhDurum" role="status"></div>
+    <div class="alt-cubuk">
+      <div class="kip" role="group" aria-label="Kip">
+        <button type="button" id="kipNormal" aria-pressed="true"
+          title="Haritaya tıklayın: o noktadan her alt kategoriye yürüme süresi">Normal</button>
+        <button type="button" id="kipEkle" aria-pressed="false"
+          title="Haritaya varsayımsal hizmet noktaları koyun: yürüme süresinin nerede kısaldığını ve kaç kişinin 5, 10, 15 dakikaya girdiğini görün">Yeni hizmet ekle</button>
+      </div>
+      <div id="zoomYeri"></div>
+    </div>
   </div>
   <div id="popup"><button class="kapat" aria-label="Kapat">×</button><div id="popupIcerik"></div></div>
   <div id="ipucu"></div>
@@ -497,9 +515,10 @@
 
     const map = new ol.Map({
       target: 'map', layers: [altlik, ilceler, hizmetler], overlays: [popup],
-      controls: ol.control.defaults.defaults({ zoomOptions: { zoomInTipLabel: 'Yakınlaştır', zoomOutTipLabel: 'Uzaklaştır' },
+      controls: ol.control.defaults.defaults({ zoom: false,
         attributionOptions: { collapsible: true, collapsed: true, label: kaynakEtiketi, collapseLabel: '×', tipLabel: 'Kaynaklar' } })
-        .extend([new ol.control.Control({ element: document.getElementById('kategoriler') })]),
+        .extend([new ol.control.Control({ element: document.getElementById('kategoriler') }),
+                new ol.control.Zoom({ target: 'zoomYeri', zoomInTipLabel: 'Yakınlaştır', zoomOutTipLabel: 'Uzaklaştır' })]),
       // no double-click zoom: a click then opens the popup at once ('singleclick' waits 250 ms to rule out a double click)
       interactions: ol.interaction.defaults.defaults({ doubleClickZoom: false }),
       view: new ol.View({
@@ -640,19 +659,34 @@
         return { ilce, nufus, nufus_5, nufus_10, nufus_15, oran_5, oran_10, oran_15 };
       });
     }
+    // In the what-if mode, with points that change the map shown, each share is as it would be with them: in bold, with the
+    // people it adds below it and in green in the bar. The rows keep their order meanwhile.
+    const NUFUS_NOTU = document.getElementById('nufusNot').textContent;
     async function nufusTablosu() {
-      const h = harita;
-      document.getElementById('nufusBaslik').textContent = `Nüfusun erişimi: ${h.ad}`;
-      const satirlar = [...await h.nufus()];
+      const h = harita, satirlar = [...await h.nufus()];
       if (h !== harita) return;   // a newer choice was made meanwhile
+      const s = yh.aktif && yh.sonuc?.harita === h ? yh.sonuc : null, kazanc = { Toplam: [0, 0, 0] };
+      if (s) for (const [id, g] of Object.entries(s.gain)) {
+        kazanc[yh.motor.m.districts[id]] = g;
+        g.forEach((v, i) => kazanc.Toplam[i] += v);
+      }
+      document.getElementById('nufusBaslik').textContent = `Nüfusun erişimi: ${h.ad}${s ? ' · yeni noktalarla' : ''}`;
+      document.getElementById('nufusNot').textContent = s ? 'Yeni noktalarla: kalın yazılı oran, altında o süreye yeni ' +
+        'giren kişi; çubukta yeşil. Önceki oran: hücrenin üstünde durun.' : NUFUS_NOTU;
       satirlar.sort((a, b) => (a.ilce === 'Toplam') - (b.ilce === 'Toplam') || b.oran_15 - a.oran_15);
-      document.querySelector('#nufus tbody').innerHTML = satirlar.map(p => `
+      document.querySelector('#nufus tbody').innerHTML = satirlar.map(p => {
+        const g = s ? kazanc[p.ilce] ?? [0, 0, 0] : [0, 0, 0], sonra = i => (p[`nufus_${[5, 10, 15][i]}`] + g[i]) / p.nufus * 100;
+        const hucre = (t, i) => g[i] < 0.5 ? `<td>${pf.format(p[`oran_${t}`])}</td>`
+          : `<td class="artis" title="${t} dk: %${pf.format(p[`oran_${t}`])} → %${pf.format(sonra(i))}">` +
+            `<b>${pf.format(sonra(i))}</b><span>+${nf.format(Math.round(g[i]))}</span></td>`;
+        return `
         <tr class="${p.ilce === 'Toplam' ? 'toplam' : ''}">
           <td>${p.ilce === 'Toplam' ? 'Dokuz ilçe' : p.ilce}</td>
-          <td>${pf.format(p.oran_5)}</td><td>${pf.format(p.oran_10)}</td><td>${pf.format(p.oran_15)}</td>
-          <td class="cubuk" title="15 dk: ${nf.format(p.nufus_15)} / ${nf.format(p.nufus)} kişi">
-            <div class="iz"><div style="width:${p.oran_15}%"></div></div></td>
-        </tr>`).join('') || '<tr><td colspan="5">Haritanın üstünden kategori seçin.</td></tr>';
+          ${[5, 10, 15].map(hucre).join('')}
+          <td class="cubuk" title="15 dk: ${nf.format(Math.round(p.nufus_15 + g[2]))} / ${nf.format(p.nufus)} kişi">
+            <div class="iz"><div style="width:${p.oran_15}%"></div>${g[2] >= 0.5 ? `<div class="artis" style="width:${g[2] / p.nufus * 100}%"></div>` : ''}</div></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5">Haritanın üstünden kategori seçin.</td></tr>';
     }
 
     // ---- Click: walking time to every subcategory (one GetFeatureInfo over all rasters) ---------------
@@ -929,7 +963,7 @@
         const m = yh.motor.m, mb = Object.entries(m.files).filter(([n]) => !/^(cost|gap)_/.test(n)).reduce((s, [, v]) => s + v, 0) / 1e6;
         yh.yuklemeMs = performance.now() - t0;
         durum.textContent = '';
-        document.getElementById('yhDurum').textContent =
+        document.getElementById('yhBilgi').textContent =
           `Sokak ağı hazır: ${nf.format(m.vertices)} düğüm, ${nf.format(m.edges)} yol parçası, ` +
           `${pf.format(mb)} MB, ${pf.format(yh.yuklemeMs / 1000)} s.`;
         map.addLayer(hesapKatman); map.addLayer(yhFark); map.addLayer(yhBosluk); map.addLayer(yhKatman);
@@ -940,18 +974,18 @@
     }
 
     // Open / close the mode.
-    async function yhAcKapa() {
-      const btn = document.getElementById('yhAc');
+    async function kipSec(ekle) {
+      if (ekle === yh.aktif) return;
+      const dugmeler = [document.getElementById('kipNormal'), document.getElementById('kipEkle')];
       if (!yh.motor) {
-        btn.disabled = true;
+        dugmeler.forEach(b => b.disabled = true);
         const tamam = await motorYukle(document.getElementById('yhDurum'));
-        btn.disabled = false;
+        dugmeler.forEach(b => b.disabled = false);
         if (!tamam) return;
       }
-      yh.aktif = !yh.aktif;
-      btn.setAttribute('aria-pressed', String(yh.aktif));
-      btn.textContent = yh.aktif ? 'Eklemeyi bitir' : 'Yeni hizmet ekle';
-      document.getElementById('yhPanel').hidden = !yh.aktif;
+      yh.aktif = ekle;
+      dugmeler.forEach((b, i) => b.setAttribute('aria-pressed', String(i === 1 ? ekle : !ekle)));
+      document.getElementById('yhKutu').hidden = !yh.aktif;
       yhKatman.setVisible(yh.aktif);
       yhFark.setVisible(yh.aktif && document.getElementById('chkSure').checked);
       translate.setActive(yh.aktif);
@@ -1039,45 +1073,28 @@
       document.querySelectorAll('#yhListe li').forEach((li, i) =>
         li.className = etkiler(yhKaynak.getFeatures().find(f => f.get('no') === i + 1)?.get('alt')) ? '' : 'soluk');
       const noktalar = yhKaynak.getFeatures().filter(f => etkiler(f.get('alt')));
-      document.getElementById('yhSonucBaslik').textContent = `Kazanç: ${h.ad}`;
       if (!noktalar.length) {
         yh.sonuc = null; farkIzgara = null; yhFark.getSource().changed();
-        document.querySelector('#yhSonuc tbody').innerHTML = '';
         document.getElementById('yhNot').textContent = yhKaynak.getFeatures().length
           ? 'Eklenen noktalar bu haritayı etkilemiyor (başka kategori). Haritada gri görünürler.'
           : 'Henüz nokta yok: haritaya tıklayın.';
+        nufusTablosu();
         boslukCiz();
         return;
       }
-      const [taban, nufus] = await Promise.all([h.maliyet ?? yh.motor.costs(h.kod), h.nufus()]);
+      const taban = await (h.maliyet ?? yh.motor.costs(h.kod));
       if (no !== yh.no) return;   // a newer change came meanwhile
       const t0 = performance.now();
       const r = yh.motor.patch(taban, noktalar.map(f => f.get('snap')));
       yh.sonuc = { harita: h, ...r };
       farkIzgara = farkHazirla(r);
       yhFark.getSource().changed();
-      sonucYaz(r, nufus);
+      nufusTablosu();
       boslukCiz();
       yh.sonMs = performance.now() - t0;
       document.getElementById('yhNot').textContent =
         `Hesap ${nf.format(Math.round(yh.sonMs))} ms: ${nf.format(r.reached)} düğüme yeni yol, ` +
         `${pf.format(r.w * r.h * 625 / 1e6)} km² yeniden hesaplandı. Haritada çerçeveli hücreler: daha yakın bir süre kuşağına geçen yerler.`;
-    }
-
-    function sonucYaz(r, nufus) {
-      const satir = Object.fromEntries(nufus.map(p => [p.ilce, p]));
-      const ilceAdi = yh.motor.m.districts;
-      const toplam = [0, 0, 0];
-      const satirlar = Object.entries(r.gain).map(([id, g]) => { g.forEach((v, i) => toplam[i] += v); return [ilceAdi[id], g]; })
-        .filter(([, g]) => g.some(v => v >= 0.5)).sort((a, b) => b[1][2] - a[1][2] || b[1][0] - a[1][0]);
-      satirlar.push(['Toplam', toplam]);
-      const hucre = (p, g, i) => {
-        const once = p[`nufus_${[5, 10, 15][i]}`], oran = v => pf.format(v / p.nufus * 100);
-        return `<td><b>+${nf.format(Math.round(g[i]))}</b><span class="once">${oran(once)}→${oran(once + g[i])}</span></td>`;
-      };
-      document.querySelector('#yhSonuc tbody').innerHTML = satirlar.map(([ilce, g]) => `
-        <tr class="${ilce === 'Toplam' ? 'toplam' : ''}"><td>${ilce === 'Toplam' ? 'Dokuz ilçe' : ilce}</td>
-          ${[0, 1, 2].map(i => hucre(satir[ilce], g, i)).join('')}</tr>`).join('');
     }
 
     // Save the points (WGS 84 GeoJSON) to add good ones to hizmetler in QGIS later; nothing is written here.
@@ -1097,7 +1114,8 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
 
-    document.getElementById('yhAc').onclick = yhAcKapa;
+    document.getElementById('kipNormal').onclick = () => kipSec(false);
+    document.getElementById('kipEkle').onclick = () => kipSec(true);
     document.getElementById('yhTemizle').onclick = () => { yhKaynak.clear(); yhNumarala(); yhHesapla(); };
     document.getElementById('yhIndir').onclick = yhIndir;
     document.getElementById('chkSure').onchange = e => {

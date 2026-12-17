@@ -14,8 +14,8 @@ categories and their 28 subcategories:
 - a search bar for districts, neighbourhoods, streets and services by name; Enter maps the walking time to just what it found
 - the chosen categories, layers, opacities and the search are kept in the page address, so a link opens the same map, e.g.
   `?kategori=ulasim&alt=eczane,park&katman=sure,ilce&opaklik=sure:60` or `?ara=atatürk&kategori=egitim`
-- "Yeni hizmet ekle": place hypothetical services and see how access would change (nothing is written to the
-  database)
+- "Yeni hizmet ekle" (the switch at the bottom left): place hypothetical services and see in the population table how
+  access would change (nothing is written to the database)
 
 The maps show the services recorded in OpenStreetMap, not all that exist. Bus stops in Sincan, Pursaklar and
 Etimesgut, family health centres and kindergartens are clearly under-mapped.
