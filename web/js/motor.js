@@ -2,7 +2,7 @@
 
 Repeats step 8 (scripts/08_walk_times.py) on the same street graph and with the same raster method, so its results
 match the published maps. The page uses it for the maps it computes itself (several chips, search results), the
-density layer, and "Yeni hizmet ekle", where it works out what points the user places on the map would change:
+density layer, and the "Planla" mode, where it works out what points the user places on the map would change:
   1. A point is tied to the nearest street segment; the segment's two ends start at
      (straight distance to the street) + d and + (L - d), as step 8's virtual source edges do.
   2. One multi-source Dijkstra from all placed points, stopped beyond 1,200 m (15 minutes at 80 m/min).

@@ -52,7 +52,7 @@ export const sayfa = {
   arananYer: null,      // the suggestion gone to last (arama.js): {ad, x, y ...}; null once the search bar is cleared
   harita: BOS_HARITA,   // the map shown now (harita.js)
   motor: null,          // the walking-time engine (motor.js), once loaded: motorYukle()
-  ekleKipi: false,      // the "Yeni hizmet ekle" mode is on (yeni_hizmet.js)
+  ekleKipi: false,      // the "Planla" mode is on (yeni_hizmet.js)
   plan: null,           // what the planned points change on `harita`: {harita, ...Engine.patch()}; null if nothing
 };
 

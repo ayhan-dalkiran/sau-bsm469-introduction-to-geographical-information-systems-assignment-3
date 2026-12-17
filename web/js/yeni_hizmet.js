@@ -1,4 +1,4 @@
-/* "Yeni hizmet ekle": hypothetical services placed on the map, and what they would change on the map shown, computed in
+/* "Planla" mode: hypothetical services placed on the map, and what they would change on the map shown, computed in
    the browser (motor.js: Engine.patch). The points live only in this page and are never written to the database;
    "GeoJSON indir" saves them, so good locations can be added to hizmetler in QGIS on purpose. */
 import { $, nf, pf, ikonSvg, sayfa, motorYukle } from './ortak.js';
@@ -165,7 +165,7 @@ function planIndir() {
     return { type: 'Feature', geometry: { type: 'Point', coordinates: [+lon.toFixed(7), +lat.toFixed(7)] },
              properties: { no: f.get('no'), alt_kod: f.get('alt'), alt_ad: altAdi(f.get('alt')), ad: null, kaynak: 'elle',
                            x_5255: +E.toFixed(2), y_5255: +N.toFixed(2),
-                           sokaga_m: +f.get('snap').off.toFixed(1), not: 'Varsayımsal nokta (web sayfası, Yeni hizmet ekle)' } };
+                           sokaga_m: +f.get('snap').off.toFixed(1), not: 'Varsayımsal nokta (web sayfası, Planla kipi)' } };
   });
   const blob = new Blob([JSON.stringify({ type: 'FeatureCollection', features }, null, 1)], { type: 'application/geo+json' });
   const a = document.createElement('a');
