@@ -210,3 +210,14 @@ user/password `gis`/`gis`; inside the dev container host `db`):
 
 The dev container (`.devcontainer/`) runs PostGIS (`db:5432`), GeoServer (`geoserver:8080`) and a workspace with
 GDAL, QGIS 3.34, osmium and psql. From the host: `localhost:5432`, `localhost:8080`, web page on `localhost:8000`.
+
+## License
+
+The project's own code (scripts, SQL, styles, web page) is under the [MIT License](LICENSE). Third-party parts keep
+their own licenses:
+
+- **OpenLayers** (`web/lib/ol/`): BSD 2-Clause, see `web/lib/ol/LICENSE.md`.
+- **Maki icons** (`web/lib/maki/`, also embedded in `web/ikonlar.js`): CC0 1.0, see `web/lib/maki/LICENSE.txt`.
+- **`config/osmconf.ini`:** derived from GDAL's file of the same name (MIT, © the GDAL contributors).
+- **Data** (not in the repository): © OpenStreetMap contributors, ODbL 1.0; WorldPop, CC BY 4.0. Maps and files made
+  from them must credit both.

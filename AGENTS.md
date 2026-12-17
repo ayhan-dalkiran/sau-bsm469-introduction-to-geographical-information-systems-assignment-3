@@ -87,6 +87,7 @@ web/index.html             the whole page (CSS, markup, JS)
 web/yeni_hizmet.js         what-if engine: TM projection, Dijkstra, raster patch (UMD: browser and Node)
 web/data/                  static what-if data written by step 8 (manifest.json + binaries, about 67 MB, not in git)
 web/lib/ol, web/lib/maki   vendored OpenLayers and icons
+LICENSE                    MIT, for the project's own code; README lists the third-party licenses
 docs/                      the assignment PDF (not in git)
 Webcbs.rar                 the instructor's reference demo (Ankara assembly areas), not in git: don't copy its topic
 ```
