@@ -6,7 +6,7 @@
   <title>Ankara · Hizmetlere yürüme süresi</title>
   <!-- OpenLayers 10.2.1, served from this folder: no dependency on an outside CDN -->
   <link rel="stylesheet" href="lib/ol/ol.css">
-  <link rel="stylesheet" href="stil.css?v=6661bef25f">
+  <link rel="stylesheet" href="stil.css?v=19d1fbcd91">
 </head>
 <body>
   <div id="arama" role="search">
@@ -24,10 +24,11 @@
     </div>
   </div>
   <div id="map"></div>
-  <!-- Category chips (js/kategori.js): an OpenLayers control (js/katmanlar.js) puts them on the map. -->
+  <!-- Category chips (js/kategori.js): an OpenLayers control (js/katmanlar.js) puts them on the map. A category with
+       several subcategories opens a menu of them (#altMenu) below its chip. -->
   <div id="kategoriler">
     <div class="chips" id="kategoriListe" role="group" aria-label="Kategori"></div>
-    <div class="chips" id="altlar" role="group" aria-label="Alt kategori"></div>
+    <div id="altMenu" class="alt-menu" role="menu" hidden></div>
   </div>
   <!-- Two cards over the map in its bottom-right corner: the population table (js/nufus.js), and below it the legend
        and layer list (js/lejant.js). Each layer has its checkbox and opacity slider there (data-katman: its code in the
@@ -134,7 +135,7 @@
     "./js/harita.js": "./js/harita.js?v=f4c84a4521",
     "./js/ikonlar.js": "./js/ikonlar.js?v=3692dda9f3",
     "./js/izgara.js": "./js/izgara.js?v=fa28df825a",
-    "./js/kategori.js": "./js/kategori.js?v=9b3cf20a75",
+    "./js/kategori.js": "./js/kategori.js?v=e2f2ddf150",
     "./js/katmanlar.js": "./js/katmanlar.js?v=c8e4b7ec7e",
     "./js/lejant.js": "./js/lejant.js?v=682841f3a6",
     "./js/main.js": "./js/main.js?v=f86cd27a1d",
