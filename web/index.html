@@ -224,7 +224,7 @@
        Each layer has its checkbox and opacity slider here; a map's colour scale is shown while that map is on. -->
   <div id="haritaLejant" class="lejant" role="group" aria-label="Katmanlar ve lejant">
     <div class="katman-satir">
-      <label class="katman-baslik"><input type="checkbox" id="chkSure" checked> Yürüme süresi</label>
+      <label class="katman-baslik"><input type="checkbox" id="chkSure" checked autocomplete="off"> Yürüme süresi</label>
       <input type="range" id="opSure" min="0" max="100" value="82" autocomplete="off" aria-label="Yürüme süresi opaklığı" title="Opaklık"><output for="opSure"></output>
     </div>
     <div id="sureLejant">
@@ -235,7 +235,7 @@
       </div>
     </div>
     <div class="katman-satir">
-      <label class="katman-baslik"><input type="checkbox" id="chkBosluk"> Nüfus yoğunluğu</label>
+      <label class="katman-baslik"><input type="checkbox" id="chkBosluk" autocomplete="off"> Nüfus yoğunluğu</label>
       <input type="range" id="opBosluk" min="0" max="100" value="85" autocomplete="off" aria-label="Nüfus yoğunluğu opaklığı" title="Opaklık"><output for="opBosluk"></output>
     </div>
     <div class="not" id="katmanDurum" role="status"></div>
@@ -251,11 +251,11 @@
     <div class="bos" id="renksiz"><span></span><span id="renksizMetin">15 dk'dan uzak ya da yerleşim dışı: renksiz</span></div>
     <div class="katman-diger">
       <div class="katman-satir">
-        <label><input type="checkbox" id="chkHizmet" checked><span class="simge nokta"></span><span id="noktaAdi">Hizmet noktaları</span></label>
+        <label><input type="checkbox" id="chkHizmet" checked autocomplete="off"><span class="simge nokta"></span><span id="noktaAdi">Hizmet noktaları</span></label>
         <input type="range" id="opHizmet" min="0" max="100" value="100" autocomplete="off" aria-label="Hizmet noktaları opaklığı" title="Opaklık"><output for="opHizmet"></output>
       </div>
       <div class="katman-satir">
-        <label><input type="checkbox" id="chkIlce" checked><span class="simge cizgi"></span>İlçe sınırları</label>
+        <label><input type="checkbox" id="chkIlce" checked autocomplete="off"><span class="simge cizgi"></span>İlçe sınırları</label>
         <input type="range" id="opIlce" min="0" max="100" value="100" autocomplete="off" aria-label="İlçe sınırları opaklığı" title="Opaklık"><output for="opIlce"></output>
       </div>
     </div>
@@ -385,6 +385,7 @@
     // for places and streets), f (feature), erisim (access points, EPSG:5255)}], secim}; null = none. The chips then
     // narrow the results down: their own choice, empty at first, is kept in arama.secim.
     let arama = null, aramaNo = 0;
+    let arananYer = null;   // the suggestion gone to last (arama.js): {ad, x, y ...}; null once the search bar is cleared
     // The choice the chips show and change. In the what-if mode it is the page's own, also while results are shown:
     // the planned services belong to the chosen categories.
     const aktifSecim = () => arama && !yh.aktif ? arama.secim : secim;
@@ -533,7 +534,64 @@
       hesapKatman.setVisible(acik && !!harita.sonuc);
     }
 
-    function guncelle() { chipleriYaz(); noktaGoster(); haritaGuncelle(); }
+    function guncelle() { chipleriYaz(); noktaGoster(); haritaGuncelle(); adresYaz(); }
+
+    // ---- Page address ---------------------------------------------------------------------------------
+    // The address follows the chips, the legend card and the search bar, so a reload or a shared link shows the same map:
+    //   ?kategori=ulasim,saglik              whole categories ("Tümü"); empty: none
+    //   &alt=eczane,park                     single subcategories; their category comes with them
+    //   &katman=sure,yogunluk,hizmet,ilce    the layers that are on; empty: none
+    //   &opaklik=sure:60,ilce:40             opacities in %
+    //   &ara=atatürk                         a search's results; kategori and alt are then the chips narrowing them
+    //   &ara=Kızılay&nokta=32.85412,39.92077 a picked suggestion: its name and place (many streets and stops share a name)
+    // What is as on a fresh page is left out; unknown codes are ignored. The map's position and planned services are not in
+    // it, so while the what-if tool is open over search results, the address is that of the results.
+    const KATMAN_ID = { sure: 'Sure', yogunluk: 'Bosluk', hizmet: 'Hizmet', ilce: 'Ilce' };   // chk... and op... in the markup
+    const lejantKatmanlari = Object.entries(KATMAN_ID).map(([kod, id]) =>
+      ({ kod, kutu: document.getElementById(`chk${id}`), surgu: document.getElementById(`op${id}`) }));
+    const adresListesi = ad => new URLSearchParams(location.search).get(ad)?.split(',').filter(Boolean);   // undefined: not there
+
+    let adresHazir = false;   // true once everything in the address has been read: nothing may be written over it before
+    function adresYaz() {
+      if (!adresHazir) return;
+      const s = arama ? arama.secim : secim, secili = kategoriler.filter(k => s.has(k.kod));
+      const tum = secili.filter(k => !s.get(k.kod).size).map(k => k.kod);
+      const alt = secili.flatMap(k => s.get(k.kod).size ? secilenAltlar(s, k).map(a => a.kod) : []);
+      const ilkHali = !alt.length && (arama ? !tum.length : tum.length === 1 && tum[0] === kategoriler[0].kod);
+      const opak = lejantKatmanlari.filter(k => k.surgu.value !== k.surgu.defaultValue).map(k => `${k.kod}:${k.surgu.value}`);
+      const adres = new URL(location.href), p = adres.searchParams;
+      const yaz = (ad, liste, gerekli) => gerekli ? p.set(ad, liste.join(',')) : p.delete(ad);
+      yaz('kategori', tum, !ilkHali && (tum.length || !alt.length));
+      yaz('alt', alt, alt.length);
+      yaz('katman', lejantKatmanlari.filter(k => k.kutu.checked).map(k => k.kod), lejantKatmanlari.some(k => k.kutu.checked !== k.kutu.defaultChecked));
+      yaz('opaklik', opak, opak.length);
+      yaz('ara', [arama?.metin ?? arananYer?.ad], arama || arananYer);
+      yaz('nokta', arananYer ? ol.proj.toLonLat([arananYer.x, arananYer.y]).map(v => v.toFixed(5)) : [], !arama && arananYer);
+      adres.search = p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':');   // both are allowed there and easier to read
+      // Replaced, not added to the history: the back button leaves the page instead of undoing chips one by one.
+      if (adres.href !== location.href) history.replaceState(history.state, '', adres);
+    }
+    // The choice in the address, or null if there is none (or nothing in it is known).
+    function adresSecimi() {
+      const tum = adresListesi('kategori'), alt = adresListesi('alt');
+      if (!tum && !alt) return null;
+      const s = new Map();
+      for (const k of kategoriler) {
+        const secili = k.altlar.map(a => a.kod).filter(a => alt?.includes(a));
+        if (tum?.includes(k.kod) || secili.length === k.altlar.length) s.set(k.kod, new Set());
+        else if (secili.length) s.set(k.kod, new Set(secili));
+      }
+      return s.size || !(tum?.length || alt?.length) ? s : null;
+    }
+    // Put the address's layers and opacities into the legend card's boxes and sliders.
+    function adresKatmanlari() {
+      const acik = adresListesi('katman'), opak = new Map(adresListesi('opaklik')?.map(o => o.split(':')));
+      const gecerli = acik && (!acik.length || lejantKatmanlari.some(k => acik.includes(k.kod)));
+      for (const { kod, kutu, surgu } of lejantKatmanlari) {
+        if (gecerli) kutu.checked = acik.includes(kod);
+        if (/^\d{1,3}$/.test(opak.get(kod))) surgu.value = +opak.get(kod);   // the slider itself keeps it within 0-100
+      }
+    }
 
     // ---- Population table ----------------------------------------------------------------------------
     const nufusOnbellek = {};   // category code -> pending/finished WFS answer
@@ -1024,6 +1082,11 @@
       boslukCiz();
     };
 
+    adresKatmanlari();
+    for (const id of ['chkSure', 'chkHizmet', 'chkIlce']) document.getElementById(id).dispatchEvent(new Event('change'));
+    // Any box ticked or slider let go (not every step of a drag: browsers limit how often an address may change).
+    document.getElementById('haritaLejant').addEventListener('change', adresYaz);
+
     // ---- Opacity sliders ----------------------------------------------------------------------------
     // The walking-time slider drives every heatmap made so far (later ones start from its value) and the what-if
     // cells, which must keep the heatmap's shade.
@@ -1058,9 +1121,22 @@
         b.onclick = () => kategoriDegistir(k.kod);
         return b;
       }));
-      kategoriSec(kategoriler[0].kod);
+      secim = adresSecimi() ?? new Map([[kategoriler[0].kod, new Set()]]);
+      const metin = new URLSearchParams(location.search).get('ara')?.trim(), yer = adresListesi('nokta')?.map(Number);
+      const nokta = yer?.length === 2 && yer.every(Number.isFinite) ? ol.proj.fromLonLat(yer) : null;
+      if (!metin || nokta) guncelle();   // a search's results come instead of the chips' map, not after it
+      if (metin) {
+        if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));   // arama.js
+        await adrestenAra(metin, nokta, adresSecimi() ?? new Map());
+        if (!nokta && !arama) guncelle();   // nothing found, or a district's name
+      }
+      adresHazir = true;
+      adresYaz();
+      // Only now: loading its data reports progress where guncelle() has just cleared the last message.
+      const yogunluk = document.getElementById('chkBosluk');
+      if (yogunluk.checked) yogunluk.dispatchEvent(new Event('change'));
     })();
   </script>
-  <script src="arama.js?v=20261217-3"></script>
+  <script src="arama.js?v=20261217-4"></script>
 </body>
 </html>

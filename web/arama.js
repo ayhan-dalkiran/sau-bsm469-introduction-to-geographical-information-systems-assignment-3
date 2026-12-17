@@ -4,7 +4,7 @@ The index (view arama_v: name, district, position; 1.4 MB compressed) is read fr
 bar is first used, then searched in the browser, so results follow the typing. Picking a suggestion goes there; Enter
 (or the magnifier) without picking one shows everything found in place of the category: points, heatmap, population;
 the category chips then narrow the results down.
-Uses the globals of index.html (map, wfs, kategoriler, kategoriSec, arama, aramaGoster, ikonSvg, altAdi, TM ...). */
+Uses the globals of index.html (map, wfs, kategoriler, kategoriSec, arama, arananYer, aramaGoster, adresYaz, ikonSvg, altAdi, TM ...). */
 (function () {
   'use strict';
 
@@ -89,7 +89,7 @@ Uses the globals of index.html (map, wfs, kategoriler, kategoriSec, arama, arama
   function yaz() {
     const metin = kutu.value;
     sil.hidden = !metin;
-    if (!metin) sonuclariKaldir();
+    if (!metin) { yerIsaretle(null); sonuclariKaldir(); }
     if (sade(metin).length < 2) { kapat(); return; }
     sonuclar = oneriler(metin);
     liste.replaceChildren(...sonuclar.map((o, i) => {
@@ -121,6 +121,13 @@ Uses the globals of index.html (map, wfs, kategoriler, kategoriSec, arama, arama
 
   const ustBosluk = () => document.getElementById('kategoriler').offsetHeight + 30;   // clear of the chips
   function sonuclariKaldir() { if (arama) aramaGoster(null); }
+  // The place gone to (null: none): its pin, and its name and position in the page address. A district gets no pin.
+  function yerIsaretle(o) {
+    arananYer = o;
+    igneKaynak.clear();
+    if (o && o.tur !== 'ilce') igneKaynak.addFeature(new ol.Feature({ geometry: new ol.geom.Point([o.x, o.y]), ad: o.ad }));
+    adresYaz();
+  }
   // Where a found thing is reached, in EPSG:5255: a service's access points (a park's edge ...), else the point itself.
   function erisimNoktalari(o) {
     if (!o.giris) return [TM.from3857(o.x, o.y)];
@@ -130,35 +137,36 @@ Uses the globals of index.html (map, wfs, kategoriler, kategoriSec, arama, arama
   }
 
   // Enter without picking a suggestion: only what was found stays on the map, and the view takes it all in.
-  async function goster() {
+  // daralt: for a search in the page address, the chips narrowing it; the layers then stay as the address has them.
+  async function goster(daralt = null) {
     const metin = kutu.value;
     if (sade(metin).length < 2) { kutu.focus(); return; }
     if (!dizin) { yaz(); await dizinYukle(); if (kutu.value !== metin) return; }
     const bulunan = bul(metin);
     // A category's or district's own name means that category or district, not everything that mentions it.
     const tam = bulunan.find(b => b.p === 0 && (b.o.tur === 'kategori' || b.o.tur === 'ilce'));
-    if (tam) { sec(tam.o); return; }
+    if (tam) { sec(tam.o, daralt ? 0 : 500); return; }
     let noktalar = bulunan.filter(b => b.o.tur !== 'kategori' && b.o.tur !== 'ilce');
     if (noktalar.some(b => b.p < 4)) noktalar = noktalar.filter(b => b.p < 4);   // parts of words only if nothing else
     if (!dizin || !noktalar.length) { yaz(); return; }
-    igneKaynak.clear();
+    yerIsaretle(null);
     kapat();
     popupKapat();
-    aramaGoster({ metin: metin.trim(), noktalar: noktalar.map(({ o }) => {
+    aramaGoster({ metin: metin.trim(), secim: daralt ?? new Map(), noktalar: noktalar.map(({ o }) => {
       const alt = o.tur === 'hizmet' ? o.alt : null;
       return { alt, erisim: erisimNoktalari(o), f: new ol.Feature({ geometry: new ol.geom.Point([o.x, o.y]), ad: o.ad,
                                                                    alt_kod: alt, tanim: alt ? null : o.alt2 }) };
     }) });
     const kutucuk = document.getElementById('chkHizmet');
-    if (!kutucuk.checked) kutucuk.click();   // the layer was off: a search is meant to show something
+    if (!kutucuk.checked && !daralt) kutucuk.click();   // the layer was off: a search is meant to show something
     const v = map.getView();
     v.cancelAnimations();
-    v.fit(hizmetler.getSource().getExtent(), { duration: 500, maxZoom: 16,
+    v.fit(hizmetler.getSource().getExtent(), { duration: daralt ? 0 : 500, maxZoom: 16,
       padding: [ustBosluk(), document.getElementById('haritaLejant').offsetWidth + 30, 40, 40] });   // none behind the legend
   }
 
-  function sec(o) {
-    igneKaynak.clear();
+  function sec(o, duration = 500) {
+    yerIsaretle(null);
     sonuclariKaldir();
     if (o.tur === 'kategori') {
       kutu.value = ''; sil.hidden = true;        // the chips show the choice
@@ -169,12 +177,26 @@ Uses the globals of index.html (map, wfs, kategoriler, kategoriSec, arama, arama
     kutu.value = o.ad; sil.hidden = false;
     kapat();
     popupKapat();
-    const v = map.getView(), sure = { duration: 500 };
+    const v = map.getView(), sure = { duration };
     v.cancelAnimations();
-    if (o.tur !== 'ilce') igneKaynak.addFeature(new ol.Feature({ geometry: new ol.geom.Point([o.x, o.y]), ad: o.ad }));
+    yerIsaretle(o);
     if (o.x0 != null) v.fit([o.x0, o.y0, o.x1, o.y1], { ...sure, padding: [ustBosluk(), 40, 40, 40], maxZoom: 17 });
     else v.animate({ ...sure, center: [o.x, o.y], zoom: Math.max(v.getZoom(), o.tur === 'hizmet' ? 17 : 15) });
   }
+
+  // The search in the page address, when the page opens (index.html): a picked suggestion if it has a position, else results.
+  window.adrestenAra = async (metin, nokta, daralt) => {
+    kutu.value = metin; sil.hidden = false;
+    if (nokta) {
+      durum.textContent = 'Arama dizini yükleniyor…';
+      await dizinYukle();
+      if (kutu.value !== metin) return;   // something else was typed meanwhile
+      const uzaklik = o => Math.hypot(o.x - nokta[0], o.y - nokta[1]);
+      const ayni = (dizin ?? []).filter(o => o.ad === metin);
+      if (ayni.length) { sec(ayni.reduce((a, b) => uzaklik(b) < uzaklik(a) ? b : a), 0); return; }
+    }
+    await goster(daralt);
+  };
 
   // ---- Keyboard and mouse ---------------------------------------------------------------------------
   const yenile = () => { yaz(); if (!dizin) dizinYukle().then(() => { if (document.activeElement === kutu) yaz(); }); };
@@ -193,7 +215,7 @@ Uses the globals of index.html (map, wfs, kategoriler, kategoriSec, arama, arama
   };
   liste.onmousedown = e => e.preventDefault();    // keep the focus in the box, so its blur does not close the list first
   document.getElementById('aramaGoster').onmousedown = e => e.preventDefault();
-  document.getElementById('aramaGoster').onclick = goster;
-  const temizle = () => { kutu.value = ''; sil.hidden = true; igneKaynak.clear(); kapat(); };
+  document.getElementById('aramaGoster').onclick = () => goster();
+  const temizle = () => { kutu.value = ''; sil.hidden = true; yerIsaretle(null); kapat(); };
   sil.onclick = () => { temizle(); sonuclariKaldir(); kutu.focus(); };
 })();
