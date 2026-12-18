@@ -4,10 +4,6 @@
 # What-if data, rewritten as a whole by step 8 (67 MB)
 /web/data/
 
-# Course material from the instructor, not ours to redistribute
-/docs/OdevDosyasi-*.pdf
-/Webcbs.rar
-
 # Python
 __pycache__/
 *.pyc
