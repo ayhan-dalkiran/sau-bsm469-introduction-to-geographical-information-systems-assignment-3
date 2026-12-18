@@ -21,8 +21,8 @@ categories and their 28 subcategories:
 The maps show the services recorded in OpenStreetMap, not all that exist. Bus stops in Sincan, Pursaklar and
 Etimesgut, family health centres and kindergartens are clearly under-mapped.
 
-The method, results, accuracy checks and data gaps are in [docs/report-material.odt](docs/report-material.odt)
-(in Turkish), the source material for the project report.
+The project report, with the method, results and data gaps, is
+[docs/g221210020.odt](docs/g221210020.odt) (in Turkish).
 
 ## Stack
 
