@@ -15,8 +15,8 @@ Rules for AI coding agents working in this folder. README.md describes the proje
   processes. The Maki icons in `web/lib/maki/` are static CC0 SVG files, not a library.
 - **The page makes no requests outside the machine.** No CDNs, no external tile servers or fonts. Check this in
   every browser test.
-- **Nothing the user places in the what-if tool is written to the database.** It stays in the page; "GeoJSON indir"
-  is the only export.
+- **Nothing the user places in the "Planla" (what-if) mode is written to the database.** It stays in the page;
+  "GeoJSON indir" is the only export.
 - **Git:** the folder is a git repository (branch `main`, SHA-256 object format, no remote). Commit only when the
   user asks, and don't add a remote or push unless asked. Never commit what `.gitignore` leaves out.
 - **Language:** Turkish for everything people see: the web page (labels, notes, number format `tr-TR`), GeoServer

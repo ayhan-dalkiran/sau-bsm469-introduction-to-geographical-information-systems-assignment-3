@@ -55,9 +55,6 @@ The page's code is in `web/js/`, one ES module per part of the page (`web/js/sha
 or `web/style.css`, run `python3 scripts/web_versions.py`: it gives `web/index.html` new cache versions, so browsers
 load the new files. `node --test tests/` tests the walking-time engine (`web/js/engine.js`) against step 8's results.
 
-Code, file, database and GeoServer names are in English; everything the page shows is in Turkish, and so are the
-category and district names stored in the database.
-
 ## Updating the services
 
 Edit the table `services` in QGIS, using the PostGIS connection above:
