@@ -3,7 +3,7 @@
 
 The page's server (python3 -m http.server) sends no caching rules, so on a plain reload a browser may keep an old
 copy of a script that no longer fits the page. index.html therefore asks for each of its files with ?v=<hash of its
-content>: stil.css in its <link>, the modules in web/js/ through the import map, which every import goes through.
+content>: style.css in its <link>, the modules in web/js/ through the import map, which every import goes through.
 Run it after changing any of those files:  python3 scripts/web_versions.py   (--check: only say whether it is needed)
 """
 import glob
@@ -31,9 +31,9 @@ def updated(html):
                       html, flags=re.S)
     if n != 1:
         sys.exit("web_versions: no import map found in web/index.html")
-    html, n = re.subn(r'href="stil\.css\?v=[0-9a-f]*"', f'href="stil.css?v={version(os.path.join(WEB, "stil.css"))}"', html)
+    html, n = re.subn(r'href="style\.css\?v=[0-9a-f]*"', f'href="style.css?v={version(os.path.join(WEB, "style.css"))}"', html)
     if n != 1:
-        sys.exit("web_versions: no stil.css link found in web/index.html")
+        sys.exit("web_versions: no style.css link found in web/index.html")
     return html
 
 

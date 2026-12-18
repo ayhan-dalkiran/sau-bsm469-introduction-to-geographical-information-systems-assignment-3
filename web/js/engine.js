@@ -1,4 +1,4 @@
-/* Walking-time engine, run in the browser (and in Node by tests/motor.test.mjs).
+/* Walking-time engine, run in the browser (and in Node by tests/engine.test.mjs).
 
 Repeats step 8 (scripts/08_walk_times.py) on the same street graph and with the same raster method, so its results
 match the published maps. The page uses it for the maps it computes itself (several chips, search results), the
@@ -70,7 +70,7 @@ export const TM = (() => {
     fwd, inv,
     from3857: (x, y) => fwd(...toLonLat3857(x, y)),
     to3857: (E, N) => from4326To3857(...inv(E, N)),
-    toLonLat3857, from4326To3857,
+    toLonLat3857,
   };
 })();
 

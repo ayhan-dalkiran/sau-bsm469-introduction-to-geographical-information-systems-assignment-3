@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run the whole pipeline, or from step N on:  scripts/run_all.sh [N]
-#   After editing services in QGIS (table hizmetler):  scripts/run_all.sh 8
+#   After editing services in QGIS (table services):  scripts/run_all.sh 8
 source "$(dirname "$0")/common.sh"
 FROM="${1:-1}"
 TOTAL=$SECONDS

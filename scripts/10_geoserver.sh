@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Step 10: publish everything in GeoServer over its REST API. Re-running rebuilds the workspace from scratch.
-#   PostGIS store "postgis": ilceler, calisma_alani, hizmetler_v (WMS + WFS);
-#                            nufus_erisim, alt_kategoriler_v, arama_v (WFS, tables without geometry)
-#   One GeoTIFF store per walking-time raster: sure_<code> (WMS + GetFeatureInfo), style yurume_suresi
+#   PostGIS store "postgis": districts, study_area, services_v (WMS + WFS);
+#                            population_access, subcategories_v, search_v (WFS, tables without geometry)
+#   PostGIS store "basemap": the basemap tables of step 7, as the layer group "basemap"
+#   One GeoTIFF store per walking-time raster: walk_time_<code> (WMS + GetFeatureInfo), style walk_time
+# Layer titles are Turkish: GeoServer shows them to people, as the web page does.
 source "$(dirname "$0")/common.sh"
 SECONDS=0
 
@@ -52,47 +54,52 @@ publish_table() {  # name title [srs]
   json POST "/workspaces/$GS_WS/datastores/postgis/featuretypes" \
     "{\"featureType\":{\"name\":\"$1\",\"nativeName\":\"$1\",\"title\":\"$2\",\"srs\":\"${3:-EPSG:5255}\",\"projectionPolicy\":\"FORCE_DECLARED\"}}"
 }
-publish_table ilceler "İlçeler"
-publish_table calisma_alani "Çalışma alanı (nüfuslu kesim)"
-publish_table hizmetler_v "Hizmetler"
-publish_table nufus_erisim "Nüfusun yürüme erişimi (5/10/15 dk)" EPSG:4326
-publish_table alt_kategoriler_v "Hizmet kategorileri" EPSG:4326
-publish_table arama_v "Arama dizini (ilçe, yer, sokak, hizmet adları)" EPSG:4326
-json PUT "/layers/$GS_WS:ilceler" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:ilceler\"}}}"
-json PUT "/layers/$GS_WS:calisma_alani" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:calisma_alani\"}}}"
-json PUT "/layers/$GS_WS:hizmetler_v" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:hizmetler\"}}}"
+publish_table districts "İlçeler"
+publish_table study_area "Çalışma alanı (nüfuslu kesim)"
+publish_table services_v "Hizmetler"
+publish_table population_access "Nüfusun yürüme erişimi (5/10/15 dk)" EPSG:4326
+publish_table subcategories_v "Hizmet kategorileri" EPSG:4326
+publish_table search_v "Arama dizini (ilçe, yer, sokak, hizmet adları)" EPSG:4326
+set_style() { json PUT "/layers/$GS_WS:$1" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:$2\"}}}"; }  # layer, style
+set_style districts districts
+set_style study_area study_area
+set_style services_v services
 # Services go to the browser as GeoJSON: 1 decimal in EPSG:3857 (10 cm) is plenty and makes the file much smaller.
-json PUT "/workspaces/$GS_WS/datastores/postgis/featuretypes/hizmetler_v" "{\"featureType\":{\"numDecimals\":1}}"
-echo "vector layers: ilceler, calisma_alani, hizmetler_v; tables: nufus_erisim, alt_kategoriler_v, arama_v"
+json PUT "/workspaces/$GS_WS/datastores/postgis/featuretypes/services_v" "{\"featureType\":{\"numDecimals\":1}}"
+echo "vector layers: districts, study_area, services_v; tables: population_access, subcategories_v, search_v"
 
-# 4. Basemap (step 7): one layer per table of schema altlik, combined into the layer group "altlik".
-add_store altlik altlik
+# 4. Basemap (step 7): one layer per table of schema basemap, combined into the layer group "basemap",
+#    drawn in this order (bottom first).
+add_store basemap basemap
+declare -A title=([land]="Zemin" [areas]="Alanlar" [waterways]="Su hatları" [buildings]="Binalar" [roads]="Yollar"
+                  [railways]="Demiryolları" [places]="Yer adları")
 group_layers="" group_styles=""
-for t in zemin alanlar su_hatlari binalar yollar demiryollari yerler; do
-  json POST "/workspaces/$GS_WS/datastores/altlik/featuretypes" \
-    "{\"featureType\":{\"name\":\"altlik_$t\",\"nativeName\":\"$t\",\"title\":\"Altlık: $t\",\"srs\":\"EPSG:3857\"}}"
-  json PUT "/layers/$GS_WS:altlik_$t" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:altlik_$t\"}}}"
-  group_layers+="{\"@type\":\"layer\",\"name\":\"$GS_WS:altlik_$t\"},"
-  group_styles+="{\"name\":\"$GS_WS:altlik_$t\"},"
+for t in land areas waterways buildings roads railways places; do
+  json POST "/workspaces/$GS_WS/datastores/basemap/featuretypes" \
+    "{\"featureType\":{\"name\":\"basemap_$t\",\"nativeName\":\"$t\",\"title\":\"Altlık: ${title[$t]}\",\"srs\":\"EPSG:3857\"}}"
+  set_style "basemap_$t" "basemap_$t"
+  group_layers+="{\"@type\":\"layer\",\"name\":\"$GS_WS:basemap_$t\"},"
+  group_styles+="{\"name\":\"$GS_WS:basemap_$t\"},"
 done
-read -r bx0 by0 bx1 by1 < <(psql -qAt -F' ' -c "SELECT ST_XMin(geom), ST_YMin(geom), ST_XMax(geom), ST_YMax(geom) FROM altlik.zemin")
-json POST "/workspaces/$GS_WS/layergroups" "{\"layerGroup\":{\"name\":\"altlik\",\"title\":\"Altlık harita (OSM verisinden)\",
+read -r bx0 by0 bx1 by1 < <(psql -qAt -F' ' -c "SELECT ST_XMin(geom), ST_YMin(geom), ST_XMax(geom), ST_YMax(geom) FROM basemap.land")
+json POST "/workspaces/$GS_WS/layergroups" "{\"layerGroup\":{\"name\":\"basemap\",\"title\":\"Altlık harita (OSM verisinden)\",
   \"mode\":\"SINGLE\",\"publishables\":{\"published\":[${group_layers%,}]},\"styles\":{\"style\":[${group_styles%,}]},
   \"bounds\":{\"minx\":$bx0,\"miny\":$by0,\"maxx\":$bx1,\"maxy\":$by1,\"crs\":\"EPSG:3857\"}}}"
-echo "basemap: layer group $GS_WS:altlik (7 layers)"
+echo "basemap: layer group $GS_WS:basemap (7 layers)"
 
 # 5. Walking-time rasters: upload each GeoTIFF as its own store + coverage, styled with the ramp.
+codes_sql="SELECT code, name FROM categories UNION ALL SELECT code, name FROM subcategories"
 n=0
-while IFS='|' read -r kod ad; do
-  tif="$WORK/rasters/sure_$kod.tif"
+while IFS='|' read -r code name; do
+  tif="$WORK/rasters/walk_time_$code.tif"
   [ -f "$tif" ] || { echo "missing $tif (run step 8)" >&2; exit 1; }
-  gs PUT "/workspaces/$GS_WS/coveragestores/sure_$kod/file.geotiff?coverageName=sure_$kod" \
+  gs PUT "/workspaces/$GS_WS/coveragestores/walk_time_$code/file.geotiff?coverageName=walk_time_$code" \
     -H 'Content-Type: image/tiff' --data-binary "@$tif"
-  json PUT "/workspaces/$GS_WS/coveragestores/sure_$kod/coverages/sure_$kod" \
-    "{\"coverage\":{\"title\":\"Yürüme süresi: $ad\",\"enabled\":true}}"
-  json PUT "/layers/$GS_WS:sure_$kod" "{\"layer\":{\"defaultStyle\":{\"name\":\"$GS_WS:yurume_suresi\"}}}"
+  json PUT "/workspaces/$GS_WS/coveragestores/walk_time_$code/coverages/walk_time_$code" \
+    "{\"coverage\":{\"title\":\"Yürüme süresi: $name\",\"enabled\":true}}"
+  set_style "walk_time_$code" walk_time
   n=$((n + 1))
-done < <(psql -qAt -c "SELECT kod, ad FROM kategoriler UNION ALL SELECT kod, ad FROM alt_kategoriler")
+done < <(psql -qAt -c "$codes_sql")
 echo "rasters: $n"
 
 # 6. GeoWebCache: GeoServer made a tile layer for every layer above. Pre-render ("seed") the tiles the web
@@ -106,14 +113,14 @@ seed() {  # layer, format, first zoom, last zoom, bounds "minx,miny,maxx,maxy" i
   while curl -sf -u "$GS_AUTH" "$GS_URL/gwc/rest/seed/$GS_WS:$1.json" | grep -q '\[\['; do sleep 1; done
 }
 t=$SECONDS
-seed altlik image/jpeg 9 15 "$bx0,$by0,$bx1,$by1"
+seed basemap image/jpeg 9 15 "$bx0,$by0,$bx1,$by1"
 echo "seeded basemap, zoom 9-15 ($((SECONDS - t))s)"
 t=$SECONDS
-sa=$(psql -qAt -F, -c "SELECT ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e) FROM (SELECT ST_Transform(ST_SetSRID(ST_Extent(geom), 5255), 3857) e FROM calisma_alani) s")
-while read -r kod; do seed "sure_$kod" image/png 9 13 "$sa"; done < <(psql -qAt -c "SELECT kod FROM kategoriler UNION ALL SELECT kod FROM alt_kategoriler")
+sa=$(psql -qAt -F, -c "SELECT ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e) FROM (SELECT ST_Transform(ST_SetSRID(ST_Extent(geom), 5255), 3857) e FROM study_area) s")
+while IFS='|' read -r code _; do seed "walk_time_$code" image/png 9 13 "$sa"; done < <(psql -qAt -c "$codes_sql")
 echo "seeded $n heatmaps, zoom 9-13 ($((SECONDS - t))s)"
 
 # 7. Smoke test: one WMS image and one WFS request must work.
-curl -sf -o /dev/null "$GS_URL/$GS_WS/wms?service=WMS&version=1.1.1&request=GetMap&layers=$GS_WS:sure_ulasim&styles=&srs=EPSG:3857&bbox=3650000,4850000,3670000,4870000&width=256&height=256&format=image/png"
-curl -sf "$GS_URL/$GS_WS/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=$GS_WS:nufus_erisim&count=1&outputFormat=application/json" | grep -q '"features"'
+curl -sf -o /dev/null "$GS_URL/$GS_WS/wms?service=WMS&version=1.1.1&request=GetMap&layers=$GS_WS:walk_time_transport&styles=&srs=EPSG:3857&bbox=3650000,4850000,3670000,4870000&width=256&height=256&format=image/png"
+curl -sf "$GS_URL/$GS_WS/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=$GS_WS:population_access&count=1&outputFormat=application/json" | grep -q '"features"'
 echo "step 10 done (${SECONDS}s): $GS_URL/web/ -> workspace $GS_WS"

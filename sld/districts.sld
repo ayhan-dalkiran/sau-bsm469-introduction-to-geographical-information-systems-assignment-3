@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- District borders with their names. Drawn as one image (ImageWMS) on the web page, so each name appears once. -->
 <StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc">
- <NamedLayer><Name>ilceler</Name>
+ <NamedLayer><Name>districts</Name>
   <UserStyle><FeatureTypeStyle>
-   <Rule><Name>sinir</Name>
+   <Rule><Name>border</Name>
     <PolygonSymbolizer>
      <Stroke>
       <CssParameter name="stroke">#3d3d3d</CssParameter>
@@ -12,10 +12,10 @@
      </Stroke>
     </PolygonSymbolizer>
    </Rule>
-   <Rule><Name>etiket</Name>
+   <Rule><Name>label</Name>
     <MaxScaleDenominator>600000</MaxScaleDenominator>
     <TextSymbolizer>
-     <Label><ogc:PropertyName>ad</ogc:PropertyName></Label>
+     <Label><ogc:PropertyName>name</ogc:PropertyName></Label>
      <Font>
       <CssParameter name="font-family">DejaVu Sans</CssParameter>
       <CssParameter name="font-size">13</CssParameter>

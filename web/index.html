@@ -6,152 +6,159 @@
   <title>Ankara · Hizmetlere yürüme süresi</title>
   <!-- OpenLayers 10.2.1, served from this folder: no dependency on an outside CDN -->
   <link rel="stylesheet" href="lib/ol/ol.css">
-  <link rel="stylesheet" href="stil.css?v=0147d3e4eb">
+  <link rel="stylesheet" href="style.css?v=fb7a56b4ee">
 </head>
 <body>
-  <div id="arama" role="search">
-    <div class="arama-cubuk">
-      <button type="button" id="aramaGoster" aria-label="Ara" title="Bulunanları haritada göster">
+  <!-- Search bar at the top left (js/search.js), its suggestions below it. -->
+  <div id="search" role="search">
+    <div class="search-bar">
+      <button type="button" id="searchGo" aria-label="Ara" title="Bulunanları haritada göster">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
           aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
-      <input type="text" id="aramaKutu" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="aramaListe"
+      <input type="text" id="searchBox" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList"
         aria-label="Haritada ara" placeholder="Yer, sokak ya da hizmet ara" autocomplete="off" spellcheck="false">
-      <button type="button" id="aramaSil" aria-label="Aramayı temizle" hidden>×</button>
+      <button type="button" id="searchClear" aria-label="Aramayı temizle" hidden>×</button>
     </div>
-    <div class="arama-sonuc">
-      <ul id="aramaListe" role="listbox" aria-label="Arama sonuçları" hidden></ul>
-      <div id="aramaDurum" role="status"></div>
+    <div class="search-results">
+      <ul id="searchList" role="listbox" aria-label="Arama sonuçları" hidden></ul>
+      <div id="searchStatus" role="status"></div>
     </div>
   </div>
+
   <div id="map"></div>
-  <!-- Category chips (js/kategori.js): an OpenLayers control (js/katmanlar.js) puts them on the map. A category with
-       several subcategories opens a menu of them (#altMenu) below its chip. -->
-  <div id="kategoriler">
-    <div class="chips" id="kategoriListe" role="group" aria-label="Kategori"></div>
-    <div id="altMenu" class="alt-menu" role="menu" hidden></div>
+
+  <!-- Category chips (js/categories.js): an OpenLayers control (js/layers.js) puts them on the map. A category with
+       several subcategories opens a menu of them (#subMenu) below its chip. -->
+  <div id="categories">
+    <div class="chips" id="categoryList" role="group" aria-label="Kategori"></div>
+    <div id="subMenu" class="sub-menu" role="menu" hidden></div>
   </div>
-  <!-- Two cards over the map in its bottom-right corner: the population table (js/nufus.js), and below it the legend
-       and layer list (js/lejant.js). Each layer has its checkbox and opacity slider there (data-katman: its code in the
-       page address); a map's colour scale is shown while that map is on. -->
-  <div id="sagAlt">
-  <section id="nufusKutu" class="pencere" aria-labelledby="nufusBaslik">
-    <div class="pencere-baslik">
-      <h2 id="nufusBaslik" class="katman-baslik">Nüfusun erişimi</h2>
-      <button type="button" class="daralt" aria-expanded="true" aria-controls="nufusIcerik" aria-label="Nüfus tablosu" title="Daralt"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    </div>
-    <div id="nufusIcerik">
-    <table id="nufus" aria-describedby="nufusNot">
-      <thead><tr><th>İlçe</th><th>5 dk</th><th>10 dk</th><th>15 dk</th><th></th></tr></thead>
-      <tbody></tbody>
-    </table>
-    <p class="not" id="nufusNot">İlçe nüfusunun (WorldPop 2025) yüzde kaçı seçili hizmete 5, 10 ve 15 dakikalık yürüme
-      (80 m/dk) mesafesinde. Çubuk: 15 dakika. Hizmet verisi OSM'deki kadardır; eksik hizmetler oranları düşürür.</p>
-    </div>
-  </section>
-  <div id="haritaLejant" class="pencere lejant" role="group" aria-label="Katmanlar ve lejant">
-    <div class="pencere-baslik">
-      <span class="katman-baslik">Katmanlar</span>
-      <button type="button" class="daralt" aria-expanded="true" aria-controls="lejantIcerik" aria-label="Katmanlar ve lejant" title="Daralt"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    </div>
-    <div id="lejantIcerik">
-    <div class="katman-satir" data-katman="sure">
-      <label class="katman-baslik"><input type="checkbox" id="chkSure" checked autocomplete="off"> Yürüme süresi</label>
-      <input type="range" id="opSure" min="0" max="100" value="82" autocomplete="off" aria-label="Yürüme süresi opaklığı" title="Opaklık"><output for="opSure"></output>
-    </div>
-    <div id="sureLejant">
-      <div class="bantlar">
-        <div class="bant"><span style="background: var(--bant-1)"></span>0–5 dk</div>
-        <div class="bant"><span style="background: var(--bant-2)"></span>5–10 dk</div>
-        <div class="bant"><span style="background: var(--bant-3)"></span>10–15 dk</div>
+
+  <!-- Two cards over the map in its bottom-right corner: the population table (js/population.js), and below it the
+       legend and layer list (js/legend.js). Each layer has its checkbox and opacity slider there (data-layer: its code
+       in the page address); a map's colour scale is shown while that map is on. -->
+  <div id="bottomRight">
+    <section id="populationCard" class="card" aria-labelledby="populationTitle">
+      <div class="card-title">
+        <h2 id="populationTitle" class="layer-title">Nüfusun erişimi</h2>
+        <button type="button" class="fold" aria-expanded="true" aria-controls="populationBody" aria-label="Nüfus tablosu" title="Daralt"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
-    </div>
-    <div class="katman-satir" data-katman="yogunluk">
-      <label class="katman-baslik"><input type="checkbox" id="chkYogunluk" autocomplete="off"> Nüfus yoğunluğu</label>
-      <input type="range" id="opYogunluk" min="0" max="100" value="85" autocomplete="off" aria-label="Nüfus yoğunluğu opaklığı" title="Opaklık"><output for="opYogunluk"></output>
-    </div>
-    <div class="not" id="katmanDurum" role="status"></div>
-    <div id="yogunlukLejant" hidden>
-      <div class="bantlar">
-        <div class="bant"><span style="background: var(--yogunluk-3)"></span>1–25</div>
-        <div class="bant"><span style="background: var(--yogunluk-2)"></span>25–100</div>
-        <div class="bant"><span style="background: var(--yogunluk-1)"></span>100+</div>
+      <div id="populationBody">
+        <table id="populationTable" aria-describedby="populationNote">
+          <thead><tr><th>İlçe</th><th>5 dk</th><th>10 dk</th><th>15 dk</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="note" id="populationNote">İlçe nüfusunun (WorldPop 2025) yüzde kaçı seçili hizmete 5, 10 ve 15 dakikalık yürüme
+          (80 m/dk) mesafesinde. Çubuk: 15 dakika. Hizmet verisi OSM'deki kadardır; eksik hizmetler oranları düşürür.</p>
       </div>
-      <div class="not" id="yogunlukNot"></div>   <!-- js/yogunluk.js: which cells it shows -->
-    </div>
-    <!-- What is left uncoloured: depends on which of the two maps are on (js/lejant.js). -->
-    <div class="bos" id="renksiz"><span></span><span id="renksizMetin"></span></div>
-    <div class="katman-diger">
-      <div class="katman-satir" data-katman="hizmet">
-        <label><input type="checkbox" id="chkHizmet" checked autocomplete="off"><span class="simge nokta"></span><span id="noktaAdi">Hizmet noktaları</span></label>
-        <input type="range" id="opHizmet" min="0" max="100" value="100" autocomplete="off" aria-label="Hizmet noktaları opaklığı" title="Opaklık"><output for="opHizmet"></output>
+    </section>
+    <div id="legend" class="card" role="group" aria-label="Katmanlar ve lejant">
+      <div class="card-title">
+        <span class="layer-title">Katmanlar</span>
+        <button type="button" class="fold" aria-expanded="true" aria-controls="legendBody" aria-label="Katmanlar ve lejant" title="Daralt"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
-      <div class="katman-satir" data-katman="ilce">
-        <label><input type="checkbox" id="chkIlce" checked autocomplete="off"><span class="simge cizgi"></span>İlçe sınırları</label>
-        <input type="range" id="opIlce" min="0" max="100" value="100" autocomplete="off" aria-label="İlçe sınırları opaklığı" title="Opaklık"><output for="opIlce"></output>
+      <div id="legendBody">
+        <div class="layer-row" data-layer="walk">
+          <label class="layer-title"><input type="checkbox" id="chkWalk" checked autocomplete="off"> Yürüme süresi</label>
+          <input type="range" id="opWalk" min="0" max="100" value="82" autocomplete="off" aria-label="Yürüme süresi opaklığı" title="Opaklık"><output for="opWalk"></output>
+        </div>
+        <div id="walkLegend">
+          <div class="bands">
+            <div class="band"><span style="background: var(--band-1)"></span>0–5 dk</div>
+            <div class="band"><span style="background: var(--band-2)"></span>5–10 dk</div>
+            <div class="band"><span style="background: var(--band-3)"></span>10–15 dk</div>
+          </div>
+        </div>
+        <div class="layer-row" data-layer="density">
+          <label class="layer-title"><input type="checkbox" id="chkDensity" autocomplete="off"> Nüfus yoğunluğu</label>
+          <input type="range" id="opDensity" min="0" max="100" value="85" autocomplete="off" aria-label="Nüfus yoğunluğu opaklığı" title="Opaklık"><output for="opDensity"></output>
+        </div>
+        <div class="note" id="layerStatus" role="status"></div>
+        <div id="densityLegend" hidden>
+          <div class="bands">
+            <div class="band"><span style="background: var(--density-3)"></span>1–25</div>
+            <div class="band"><span style="background: var(--density-2)"></span>25–100</div>
+            <div class="band"><span style="background: var(--density-1)"></span>100+</div>
+          </div>
+          <div class="note" id="densityNote"></div>   <!-- js/density.js: which cells it shows -->
+        </div>
+        <!-- What is left uncoloured: depends on which of the two maps are on (js/legend.js). -->
+        <div id="uncoloured"><span></span><span id="uncolouredText"></span></div>
+        <div class="other-layers">
+          <div class="layer-row" data-layer="services">
+            <label><input type="checkbox" id="chkServices" checked autocomplete="off"><span class="swatch point"></span><span id="servicesName">Hizmet noktaları</span></label>
+            <input type="range" id="opServices" min="0" max="100" value="100" autocomplete="off" aria-label="Hizmet noktaları opaklığı" title="Opaklık"><output for="opServices"></output>
+          </div>
+          <div class="layer-row" data-layer="districts">
+            <label><input type="checkbox" id="chkDistricts" checked autocomplete="off"><span class="swatch line"></span>İlçe sınırları</label>
+            <input type="range" id="opDistricts" min="0" max="100" value="100" autocomplete="off" aria-label="İlçe sınırları opaklığı" title="Opaklık"><output for="opDistricts"></output>
+          </div>
+        </div>
       </div>
-    </div>
     </div>
   </div>
-  </div>
+
   <!-- Bottom left: the mode switch and the zoom buttons; above them the walking times from a clicked place
-       (js/nokta.js) or, in the what-if mode, the planned points (js/yeni_hizmet.js). -->
-  <div id="solAlt">
-    <section id="yhKutu" class="pencere" aria-labelledby="yhBaslik" hidden>
-      <div class="pencere-baslik"><h2 id="yhBaslik" class="katman-baslik">Yeni hizmetler</h2></div>
-      <label class="etiket" for="yhAlt">Eklenecek hizmet</label>
-      <select id="yhAlt"></select>
-      <p class="not">Haritaya tıklayın: nokta ekler. Noktayı sürükleyin: taşır. Sağ tık ya da listede “sil”: siler.
+       (js/place_card.js) or, in the "Planla" mode, the planned points (js/plan.js). -->
+  <div id="bottomLeft">
+    <section id="planCard" class="card" aria-labelledby="planTitle" hidden>
+      <div class="card-title"><h2 id="planTitle" class="layer-title">Yeni hizmetler</h2></div>
+      <label class="field-label" for="planSub">Eklenecek hizmet</label>
+      <select id="planSub"></select>
+      <p class="note">Haritaya tıklayın: nokta ekler. Noktayı sürükleyin: taşır. Sağ tık ya da listede “sil”: siler.
         Kesik çizgi noktayı bağlandığı sokağa gösterir. Noktalar yalnızca bu sayfada durur, veritabanına yazılmaz.</p>
-      <ol id="yhListe"></ol>
-      <div class="dugmeler">
-        <button type="button" class="dugme" id="yhTemizle">Tümünü sil</button>
-        <button type="button" class="dugme" id="yhIndir">GeoJSON indir</button>
+      <ol id="planList"></ol>
+      <div class="buttons">
+        <button type="button" class="btn" id="planClear">Tümünü sil</button>
+        <button type="button" class="btn" id="planDownload">GeoJSON indir</button>
       </div>
-      <p class="not" id="yhNot"></p>
-      <p class="not" id="yhBilgi"></p>
+      <p class="note" id="planNote"></p>
+      <p class="note" id="planInfo"></p>
     </section>
-    <section id="noktaKutu" class="pencere" aria-labelledby="noktaBaslik" hidden>
-      <div class="pencere-baslik">
-        <h2 id="noktaBaslik" class="katman-baslik">Bu noktadan yürüyerek</h2>
-        <button type="button" class="kapat" aria-label="Kapat" title="Kapat"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <section id="placeCard" class="card" aria-labelledby="placeTitle" hidden>
+      <div class="card-title">
+        <h2 id="placeTitle" class="layer-title">Bu noktadan yürüyerek</h2>
+        <button type="button" class="close" aria-label="Kapat" title="Kapat"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       </div>
-      <div id="noktaIcerik"></div>
-      <p class="not" id="noktaYolNot" role="status"></p>
+      <div id="placeBody"></div>
+      <p class="note" id="placeRouteNote" role="status"></p>
     </section>
-    <div class="pencere not" id="yhDurum" role="status"></div>
-    <div class="alt-cubuk">
-      <div class="kip" role="group" aria-label="Kip">
-        <button type="button" id="kipNormal" aria-pressed="true"
+    <div class="card note" id="planStatus" role="status"></div>
+    <div class="bottom-bar">
+      <div class="mode" role="group" aria-label="Kip">
+        <button type="button" id="modeExplore" aria-pressed="true"
           title="Haritaya tıklayın: o noktadan her alt kategoriye yürüme süresi">İncele</button>
-        <button type="button" id="kipEkle" aria-pressed="false"
+        <button type="button" id="modePlan" aria-pressed="false"
           title="Haritaya varsayımsal hizmet noktaları koyun: yürüme süresinin nerede kısaldığını ve kaç kişinin 5, 10, 15 dakikaya girdiğini görün">Planla</button>
       </div>
-      <div id="zoomYeri"></div>
+      <div id="zoomSlot"></div>
     </div>
   </div>
-  <div id="ipucu"></div>
+
+  <div id="tooltip"></div>
+
   <!-- OpenLayers 10.2.1 (the global ol), then the page's modules, from js/main.js on. The server sends no caching rules,
        so a browser may keep an old copy of a file on a plain reload: every file of ours is asked for with ?v=, its
-       content's hash, which scripts/web_versions.py writes here (the import map and stil.css above). -->
+       content's hash, which scripts/web_versions.py writes here (the import map and style.css above). -->
   <script src="lib/ol/ol.js"></script>
   <script type="importmap">
 {
   "imports": {
-    "./js/adres.js": "./js/adres.js?v=2d67e49ee5",
-    "./js/arama.js": "./js/arama.js?v=78419a6022",
-    "./js/harita.js": "./js/harita.js?v=213cf3050d",
-    "./js/ikonlar.js": "./js/ikonlar.js?v=3692dda9f3",
-    "./js/izgara.js": "./js/izgara.js?v=fa28df825a",
-    "./js/kategori.js": "./js/kategori.js?v=1a58c8ee78",
-    "./js/katmanlar.js": "./js/katmanlar.js?v=551c020a99",
-    "./js/lejant.js": "./js/lejant.js?v=682841f3a6",
-    "./js/main.js": "./js/main.js?v=25199314ed",
-    "./js/motor.js": "./js/motor.js?v=35f98c67c9",
-    "./js/nokta.js": "./js/nokta.js?v=b21ba08f40",
-    "./js/nufus.js": "./js/nufus.js?v=a833bf655c",
-    "./js/ortak.js": "./js/ortak.js?v=3998d46427",
-    "./js/yeni_hizmet.js": "./js/yeni_hizmet.js?v=bd9ca37d72",
-    "./js/yogunluk.js": "./js/yogunluk.js?v=cb4eb179fd"
+    "./js/categories.js": "./js/categories.js?v=af46aaf50c",
+    "./js/current_map.js": "./js/current_map.js?v=af2af014d1",
+    "./js/density.js": "./js/density.js?v=3918a52505",
+    "./js/engine.js": "./js/engine.js?v=4d9234bbc3",
+    "./js/grids.js": "./js/grids.js?v=a88182921a",
+    "./js/icons.js": "./js/icons.js?v=09a8166768",
+    "./js/layers.js": "./js/layers.js?v=f170b3086f",
+    "./js/legend.js": "./js/legend.js?v=04f4f29922",
+    "./js/main.js": "./js/main.js?v=ffa9e89b4a",
+    "./js/place_card.js": "./js/place_card.js?v=871ed3a30c",
+    "./js/plan.js": "./js/plan.js?v=8a3fed8fcf",
+    "./js/population.js": "./js/population.js?v=071ab3a91c",
+    "./js/search.js": "./js/search.js?v=b88b54b2b0",
+    "./js/shared.js": "./js/shared.js?v=dc07693ed1",
+    "./js/url.js": "./js/url.js?v=797b782e32"
   }
 }
   </script>

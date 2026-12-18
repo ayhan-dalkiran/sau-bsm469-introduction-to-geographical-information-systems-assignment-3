@@ -7,7 +7,7 @@ up to ~300 m (streets, squares, small parks) and holes under 1 km^2, and specks 
 farms) are dropped. The result is cut by the district boundaries.
 
 Writes data/work/grid100_pop.tif (people per 100 m cell), data/work/grid100_area.tif (district id inside the
-study area, 0 outside) and the table calisma_alani (one dissolved polygon per district).
+study area, 0 outside) and the table study_area (one dissolved polygon per district).
 """
 import os
 import subprocess
@@ -16,21 +16,15 @@ import numpy as np
 from osgeo import gdal
 from scipy import ndimage
 
+from common import PG, RAW, WORK, psql
+
 gdal.UseExceptions()
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RAW, WORK = os.path.join(ROOT, "data", "raw"), os.path.join(ROOT, "data", "work")
-PG = "PG:host={PGHOST} port={PGPORT} dbname={PGDATABASE} user={PGUSER} password={PGPASSWORD}".format(**os.environ)
 CELL = 100.0
 MIN_PEOPLE = 1.0          # people per 100 m cell to count as populated
 CLOSE_RADIUS = 3          # cells (300 m)
 MAX_HOLE = 100            # cells (1 km^2): smaller holes are filled
 MIN_PATCH = 10            # cells (0.1 km^2): smaller patches are dropped
-
-
-def psql(sql):
-    return subprocess.run(["psql", "-v", "ON_ERROR_STOP=1", "-qAt", "-c", sql],
-                          check=True, capture_output=True, text=True).stdout.strip()
 
 
 def disk(r):
@@ -42,7 +36,7 @@ def main():
     # Grid: the districts' extent in EPSG:5255, snapped outwards to 100 m, plus a 1 km margin.
     xmin, ymin, xmax, ymax = map(float, psql(
         "SELECT concat_ws(',', ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e)) "
-        "FROM (SELECT ST_Extent(geom) e FROM ilceler) s").split(","))
+        "FROM (SELECT ST_Extent(geom) e FROM districts) s").split(","))
     xmin, ymin = np.floor(xmin / CELL) * CELL - 1000, np.floor(ymin / CELL) * CELL - 1000
     xmax, ymax = np.ceil(xmax / CELL) * CELL + 1000, np.ceil(ymax / CELL) * CELL + 1000
     width, height = int((xmax - xmin) / CELL), int((ymax - ymin) / CELL)
@@ -62,7 +56,7 @@ def main():
     dist_ds.SetGeoTransform((xmin, CELL, 0, ymax, 0, -CELL))
     dist_ds.SetProjection(gdal.Open(pop_path).GetProjection())
     src = gdal.OpenEx(PG, gdal.OF_VECTOR)
-    lyr = src.ExecuteSQL("SELECT id, geom FROM ilceler")
+    lyr = src.ExecuteSQL("SELECT id, geom FROM districts")
     gdal.RasterizeLayer(dist_ds, [1], lyr, options=["ATTRIBUTE=id"])
     src.ReleaseResultSet(lyr)
     district = dist_ds.ReadAsArray()
@@ -96,18 +90,18 @@ def main():
     # 4. Polygons: polygonise, then dissolve per district (GDAL's SQLite dialect uses QGIS-era GEOS, fast).
     gpkg = os.path.join(WORK, "study_area_cells.gpkg")
     subprocess.run(["gdal_polygonize.py", "-q", "-overwrite", area_path, "-b", "1", "-f", "GPKG", gpkg,
-                    "cells", "ilce_id"], check=True)
+                    "cells", "district_id"], check=True)
     # GDAL's PostgreSQL driver takes an integer primary key as the feature id and drops it as an attribute,
     # so load into a staging table first.
     subprocess.run(["ogr2ogr", "-f", "PostgreSQL", PG, gpkg, "-dialect", "SQLite", "-sql",
-                    "SELECT ilce_id, ST_Multi(ST_Union(geom)) AS geom FROM cells WHERE ilce_id > 0 GROUP BY ilce_id",
-                    "-nln", "calisma_alani_yukle", "-overwrite", "-lco", "GEOMETRY_NAME=geom",
+                    "SELECT district_id, ST_Multi(ST_Union(geom)) AS geom FROM cells WHERE district_id > 0 GROUP BY district_id",
+                    "-nln", "study_area_load", "-overwrite", "-lco", "GEOMETRY_NAME=geom",
                     "-a_srs", "EPSG:5255", "-nlt", "MULTIPOLYGON"], check=True)
-    psql("BEGIN; DELETE FROM calisma_alani; "
-         "INSERT INTO calisma_alani (ilce_id, geom) SELECT ilce_id, geom FROM calisma_alani_yukle; "
-         "DROP TABLE calisma_alani_yukle; COMMIT;")
-    print(psql("SELECT string_agg(i.ad || ' ' || round((ST_Area(c.geom) / 1e6)::numeric, 1) || ' km2', ', ' ORDER BY i.ad) "
-               "FROM calisma_alani c JOIN ilceler i ON i.id = c.ilce_id"))
+    psql("BEGIN; DELETE FROM study_area; "
+         "INSERT INTO study_area (district_id, geom) SELECT district_id, geom FROM study_area_load; "
+         "DROP TABLE study_area_load; COMMIT;")
+    print(psql("SELECT string_agg(d.name || ' ' || round((ST_Area(s.geom) / 1e6)::numeric, 1) || ' km2', ', ' ORDER BY d.name) "
+               "FROM study_area s JOIN districts d ON d.id = s.district_id"))
 
 
 if __name__ == "__main__":

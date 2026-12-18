@@ -1,42 +1,42 @@
-/* The page's start: wires the modules up (ortak.js lists them), then reads the category tree and the page address. */
-import { $, sayfa } from './ortak.js';
-import { map } from './katmanlar.js';
-import { kategoriler, kategorileriYukle } from './kategori.js';
-import { guncelle } from './harita.js';
-import { adresListesi, adresSecimi, adresHazir } from './adres.js';
-import * as lejant from './lejant.js';
-import * as yogunluk from './yogunluk.js';
-import * as nokta from './nokta.js';
-import * as yeniHizmet from './yeni_hizmet.js';
-import * as arama from './arama.js';
+/* The page's start: wires the modules up (shared.js lists them), then reads the category tree and the page address. */
+import { $, state } from './shared.js';
+import { map } from './layers.js';
+import { categories, loadCategories } from './categories.js';
+import { update } from './current_map.js';
+import { urlList, urlChoice, urlReady } from './url.js';
+import * as legend from './legend.js';
+import * as density from './density.js';
+import * as placeCard from './place_card.js';
+import * as plan from './plan.js';
+import * as search from './search.js';
 
-yogunluk.kur();
-lejant.kur();
-nokta.kur();
-yeniHizmet.kur();
-arama.kur();
-map.on('click', evt => { if (sayfa.ekleKipi) yeniHizmet.planTikla(evt); else nokta.noktaSorgula(evt.coordinate); });
-lejant.baslat();
+density.setup();
+legend.setup();
+placeCard.setup();
+plan.setup();
+search.setup();
+map.on('click', evt => { if (state.planMode) plan.planClick(evt); else placeCard.queryPlace(evt.coordinate); });
+legend.start();
 
-async function baslat() {
+async function start() {
   try {
-    await kategorileriYukle();
-  } catch (hata) {
-    $('katmanDurum').textContent = `Kategoriler GeoServer'dan alınamadı (${hata.message}). GeoServer çalışınca sayfayı yenileyin.`;
+    await loadCategories();
+  } catch (error) {
+    $('layerStatus').textContent = `Kategoriler GeoServer'dan alınamadı (${error.message}). GeoServer çalışınca sayfayı yenileyin.`;
     return;
   }
-  yeniHizmet.secenekleriYaz();
-  sayfa.secim = adresSecimi() ?? new Map([[kategoriler[0].kod, new Set()]]);
-  const metin = new URLSearchParams(location.search).get('ara')?.trim(), yer = adresListesi('nokta')?.map(Number);
-  const nokta = yer?.length === 2 && yer.every(Number.isFinite) ? ol.proj.fromLonLat(yer) : null;
-  if (!metin || nokta) guncelle();   // a search's results come instead of the chips' map, not after it
-  if (metin) {
-    await arama.adrestenAra(metin, nokta, adresSecimi() ?? new Map());
-    if (!nokta && !sayfa.arama) guncelle();   // nothing found, or a district's name
+  plan.fillSubSelect();
+  state.choice = urlChoice() ?? new Map([[categories[0].code, new Set()]]);
+  const text = new URLSearchParams(location.search).get('search')?.trim(), lonLat = urlList('place')?.map(Number);
+  const place = lonLat?.length === 2 && lonLat.every(Number.isFinite) ? ol.proj.fromLonLat(lonLat) : null;
+  if (!text || place) update();   // a search's results come instead of the chips' map, not after it
+  if (text) {
+    await search.searchFromUrl(text, place, urlChoice() ?? new Map());
+    if (!place && !state.search) update();   // nothing found, or a district's name
   }
-  adresHazir();
-  // Only now: loading its data reports progress where guncelle() has just cleared the last message.
-  const yogunlukKutusu = $('chkYogunluk');
-  if (yogunlukKutusu.checked) yogunlukKutusu.dispatchEvent(new Event('change'));
+  urlReady();
+  // Only now: loading its data reports progress where update() has just cleared the last message.
+  const densityBox = $('chkDensity');
+  if (densityBox.checked) densityBox.dispatchEvent(new Event('change'));
 }
-baslat();
+start();

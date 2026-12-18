@@ -4,7 +4,7 @@ source "$(dirname "$0")/common.sh"
 SECONDS=0
 
 # The raw schema is rebuilt from scratch every run (ogr2ogr -overwrite does not find tables in a non-public
-# schema given with -lco SCHEMA). Nothing user-edited lives here: edits go to public.hizmetler.
+# schema given with -lco SCHEMA). Nothing user-edited lives here: edits go to public.services.
 psql_run -c "DROP SCHEMA IF EXISTS osm CASCADE; CREATE SCHEMA osm;"
 
 # points: nodes with tags; lines: non-area ways; multipolygons: closed ways that are areas + multipolygon/boundary relations.

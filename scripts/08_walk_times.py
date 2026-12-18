@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Step 8: walking time to the nearest service of every category, as 25 m rasters (PyQGIS + numpy).
 
-1. Network: yol_agi, minus small pieces that do not connect to the main network.
+1. Network: walk_network, minus small pieces that do not connect to the main network.
 2. Graph: built once with QgsVectorLayerDirector + QgsGraphBuilder in EPSG:5255 (planar metres). Every
    service access point is a tie point, so the graph gets a vertex at the street point closest to it.
    Point services have one access point; area services (parks, schools, campuses ...) have points along
@@ -15,15 +15,15 @@
    value plus the straight distance to it. Metres / 80 m/min = minutes. Over 15 minutes, outside the study
    area or unreachable: NoData (transparent on the map).
 
-Writes data/work/rasters/sure_<code>.tif (Float32 minutes, EPSG:5255) for 28 subcategories + 9 categories.
+Writes data/work/rasters/walk_time_<code>.tif (Float32 minutes, EPSG:5255) for 28 subcategories + 9 categories.
 
-5. Static data for the web page's "Yeni hizmet ekle" (what-if) tool, which repeats steps 3-4 in the browser
-   for hypothetical services: web/data/ (plain files, little-endian; see export_web_data()).
+5. Static data for the web page's walking-time engine (web/js/engine.js), which repeats steps 3-4 in the browser:
+   for maps the page computes itself, the density layer, routes and the "Planla" (what-if) mode.
+   web/data/ (plain files, little-endian; see export_web_data()).
 """
 import json
 import math
 import os
-import subprocess
 import sys
 import time
 
@@ -40,15 +40,13 @@ from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsDataSour
 from qgis.analysis import (QgsGraphAnalyzer, QgsGraphBuilder, QgsNetworkDistanceStrategy,
                            QgsVectorLayerDirector)
 
+from common import PG, ROOT, WORK, psql
+
 gdal.UseExceptions()
 ogr.UseExceptions()
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WORK = os.path.join(ROOT, "data", "work")
 OUT = os.path.join(WORK, "rasters")
 WEB_DATA = os.path.join(ROOT, "web", "data")
-ENV = os.environ
-PG = "PG:host={PGHOST} port={PGPORT} dbname={PGDATABASE} user={PGUSER} password={PGPASSWORD}".format(**ENV)
 
 SPEED = 80.0            # walking speed, m/min (4.8 km/h)
 MAX_MIN = 15.0          # furthest value shown
@@ -68,11 +66,6 @@ def log(msg):
     print(f"[{time.time() - T0:6.1f}s] {msg}", flush=True)
 
 
-def psql(sql, stdin=None):
-    return subprocess.run(["psql", "-v", "ON_ERROR_STOP=1", "-qAt", "-c", sql], input=stdin,
-                          check=True, capture_output=True, text=True).stdout.strip()
-
-
 def read_rows(sql):
     ds = gdal.OpenEx(PG, gdal.OF_VECTOR)
     lyr = ds.ExecuteSQL(sql)
@@ -82,13 +75,14 @@ def read_rows(sql):
 
 
 def network_layer():
-    """Load yol_agi, keep the connected pieces of at least MIN_COMPONENT metres, return a memory layer."""
+    """Load walk_network, keep the connected pieces of at least MIN_COMPONENT metres, return a memory layer."""
+    env = os.environ
     uri = QgsDataSourceUri()
-    uri.setConnection(ENV["PGHOST"], ENV["PGPORT"], ENV["PGDATABASE"], ENV["PGUSER"], ENV["PGPASSWORD"])
-    uri.setDataSource("public", "yol_agi", "geom", "", "id")
-    src = QgsVectorLayer(uri.uri(False), "yol_agi", "postgres")
+    uri.setConnection(env["PGHOST"], env["PGPORT"], env["PGDATABASE"], env["PGUSER"], env["PGPASSWORD"])
+    uri.setDataSource("public", "walk_network", "geom", "", "id")
+    src = QgsVectorLayer(uri.uri(False), "walk_network", "postgres")
     if not src.isValid():
-        sys.exit("cannot open yol_agi")
+        sys.exit("cannot open walk_network")
 
     ids, geoms, xs, ys, way = [], [], [], [], []
     for i, f in enumerate(src.getFeatures()):
@@ -120,9 +114,9 @@ def network_layer():
 
     # Record the result in the database, so the dropped pieces can be inspected (and fixed) in QGIS.
     csv = "\n".join(f"{i},{'t' if k else 'f'}" for i, k in zip(ids, keep))
-    psql("CREATE TEMP TABLE k (id integer, ana_ag boolean); "
-         "COPY k FROM STDIN WITH (FORMAT csv); "
-         "UPDATE yol_agi y SET ana_ag = k.ana_ag FROM k WHERE k.id = y.id;", stdin=csv + "\n\\.\n")
+    psql("CREATE TEMP TABLE kept (id integer, main_network boolean); "
+         "COPY kept FROM STDIN WITH (FORMAT csv); "
+         "UPDATE walk_network w SET main_network = k.main_network FROM kept k WHERE k.id = w.id;", stdin=csv + "\n\\.\n")
 
     mem = QgsVectorLayer("LineString?crs=EPSG:5255", "ag", "memory")
     feats = []
@@ -138,14 +132,13 @@ def network_layer():
 
 def access_points():
     """Access points of the active services: (subcategory, x, y). Areas give points along their boundary."""
-    rows = read_rows(f"""
-        SELECT alt_kod, ST_X(p), ST_Y(p) FROM (
-          SELECT alt_kod, (ST_DumpPoints(ST_Segmentize(ST_SimplifyPreserveTopology(ST_Boundary(alan_geom), 10),
-                                                     {AREA_STEP}))).geom AS p
-          FROM hizmetler WHERE aktif AND alan_geom IS NOT NULL
+    return read_rows(f"""
+        SELECT subcategory, ST_X(p), ST_Y(p) FROM (
+          SELECT subcategory, (ST_DumpPoints(ST_Segmentize(ST_SimplifyPreserveTopology(ST_Boundary(area_geom), 10),
+                                                         {AREA_STEP}))).geom AS p
+          FROM services WHERE active AND area_geom IS NOT NULL
           UNION ALL
-          SELECT alt_kod, geom FROM hizmetler WHERE aktif AND alan_geom IS NULL) s""")
-    return rows
+          SELECT subcategory, geom FROM services WHERE active AND area_geom IS NULL) s""")
 
 
 def write_bin(name, arr):
@@ -183,7 +176,7 @@ def export_web_data(vx, vy, eu, ev, x0, y0, W, H, node_costs, gaps, cats):
     district.bin    Uint8 per 100 m cell (grid100_area.tif): district number 1-9 (manifest), 0 = outside the study area
     pop.bin         Float32 people per 100 m cell of the study area (district > 0), in row order
     gap_<code>.bin  Uint16 per 100 m cell of the study area: which of its 16 cells of 25 m are over 15 minutes
-                    (bit 4 * row + column), for the page's gap layer
+                    (bit 4 * row + column), for the page's density layer
     """
     os.makedirs(WEB_DATA, exist_ok=True)
     sizes = {}
@@ -195,7 +188,7 @@ def export_web_data(vx, vy, eu, ev, x0, y0, W, H, node_costs, gaps, cats):
 
     # The grid holds OSM relation ids; the browser gets them numbered 1-9 (sorted by id), 0 = outside.
     osm_id = gdal.Open(os.path.join(WORK, "grid100_area.tif")).ReadAsArray()
-    names = dict(read_rows("SELECT id, ad FROM ilceler"))
+    names = dict(read_rows("SELECT id, name FROM districts"))
     ids = sorted(names)
     district = np.zeros(osm_id.shape, np.uint8)
     for k, i in enumerate(ids, 1):
@@ -240,13 +233,13 @@ def main():
 
     layer = network_layer()
 
-    cats = read_rows("SELECT a.kod, a.kategori_kod FROM alt_kategoriler a JOIN kategoriler k ON k.kod = a.kategori_kod "
-                     "ORDER BY k.sira, a.sira")
+    cats = read_rows("SELECT sc.code, sc.category FROM subcategories sc JOIN categories c ON c.code = sc.category "
+                     "ORDER BY c.sort_order, sc.sort_order")
     sub_to_cat = {s: c for s, c in cats}
     pts = access_points()
     uniq = {}
-    for kod, x, y in pts:
-        uniq.setdefault((round(x, 2), round(y, 2)), set()).add(kod)
+    for code, x, y in pts:
+        uniq.setdefault((round(x, 2), round(y, 2)), set()).add(code)
     coords = list(uniq)
     log(f"{len(pts)} access points, {len(coords)} distinct")
 
@@ -278,14 +271,14 @@ def main():
     # Access vertex and off-street penalty of every access point, per subcategory.
     # (QgsGraph.findVertex is a linear search; a KD-tree over the vertex coordinates finds them instantly.)
     sx_, sy_ = np.array([p.x() for p in snapped]), np.array([p.y() for p in snapped])
-    gap, vidx = cKDTree(np.column_stack([vx, vy])).query(np.column_stack([sx_, sy_]))
-    if gap.max() > 0.01:
-        sys.exit(f"a snapped point is not a graph vertex (gap {gap.max():.3f} m)")
+    miss, vidx = cKDTree(np.column_stack([vx, vy])).query(np.column_stack([sx_, sy_]))
+    if miss.max() > 0.01:
+        sys.exit(f"a snapped point is not a graph vertex ({miss.max():.3f} m away)")
     off = np.hypot(np.array([c[0] for c in coords]) - sx_, np.array([c[1] for c in coords]) - sy_)
     links = {s: [] for s in sub_to_cat}
     for (x, y), vi, d in zip(coords, vidx, off):
-        for kod in uniq[(x, y)]:
-            links[kod].append((int(vi), float(d)))
+        for code in uniq[(x, y)]:
+            links[code].append((int(vi), float(d)))
     log(f"distance service -> street: median {np.median(off):.0f} m, 95% {np.percentile(off, 95):.0f} m, "
         f"max {off.max():.0f} m")
 
@@ -336,7 +329,7 @@ def main():
         return np.where(area & (minutes <= MAX_MIN), minutes, NODATA).astype(np.float32)
 
     def write(code, grid):
-        path = os.path.join(OUT, f"sure_{code}.tif")
+        path = os.path.join(OUT, f"walk_time_{code}.tif")
         tmp = path + ".part.tif"
         ds = gdal.GetDriverByName("GTiff").Create(tmp, W, H, 1, gdal.GDT_Float32,
                                                   ["COMPRESS=DEFLATE", "PREDICTOR=3", "TILED=YES"])
@@ -351,22 +344,22 @@ def main():
 
     # One Dijkstra per subcategory, from a virtual source joined to all of its services.
     node_cost = {}
-    gaps = {}   # code -> Uint16 bit mask per populated 100 m cell, for the web page's gap layer
-    for kod, cat in cats:
-        if not links[kod]:
-            log(f"{kod}: no services, skipped")
+    gaps = {}   # code -> Uint16 bit mask per populated 100 m cell, for the web page's density layer
+    for code, cat in cats:
+        if not links[code]:
+            log(f"{code}: no services, skipped")
             continue
         src = graph.addVertex(QgsPointXY(-1.0, -1.0 - len(node_cost)))  # off-map; only outgoing edges
-        for vi, d in links[kod]:
+        for vi, d in links[code]:
             graph.addEdge(src, vi, [d])
         _, cost = QgsGraphAnalyzer.dijkstra(graph, src, 0)
         c = np.array(cost[:nv], dtype=np.float64)
         c[~np.isfinite(c) | (c < 0) | (c > 1e300)] = np.inf
-        node_cost[kod] = c
+        node_cost[code] = c
         grid = to_raster(c)
-        write(kod, grid)
-        gaps[kod] = gap_mask(grid, area100)
-        log(f"{cat}/{kod}: {len(links[kod])} access points, {np.isfinite(c).mean() * 100:.1f}% of nodes reached, "
+        write(code, grid)
+        gaps[code] = gap_mask(grid, area100)
+        log(f"{cat}/{code}: {len(links[code])} access points, {np.isfinite(c).mean() * 100:.1f}% of nodes reached, "
             f"{(grid >= 0).sum() * CELL * CELL / 1e6:.0f} km2 within {MAX_MIN:.0f} min")
 
     for cat in dict.fromkeys(c for _, c in cats):

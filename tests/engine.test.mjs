@@ -1,9 +1,9 @@
-// Tests of the page's walking-time engine (web/js/motor.js).  Run:  node --test tests/
+// Tests of the page's walking-time engine (web/js/engine.js).  Run:  node --test tests/
 // The tests on real data need web/data/ (written by step 8); they are skipped without it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { TM, Heap, Engine } from '../web/js/motor.js';
+import { TM, Heap, Engine } from '../web/js/engine.js';
 
 const DATA = new URL('../web/data/', import.meta.url);
 const haveData = fs.existsSync(new URL('manifest.json', DATA));
@@ -96,7 +96,7 @@ test('surface() reproduces the published maps of step 8', { skip: !haveData && '
 test('patch() agrees with a full recomputation', { skip: !haveData && 'no web/data/' }, async () => {
   const e = await engine(), m = e.m;
   const places = [[32.85412, 39.92077], [32.62, 39.97], [32.86, 39.99], [32.86, 39.98]];   // Kızılay, Sincan, Keçiören
-  for (const [code, n] of [['eczane', 1], ['saglik', 2], ['otobus', 4]]) {
+  for (const [code, n] of [['pharmacy', 1], ['health', 2], ['bus', 4]]) {
     const snaps = places.slice(0, n).map(([lon, lat]) => e.snap(...e.toOff(...TM.fwd(lon, lat))));
     const base = await e.costs(code), p = e.patch(base, snaps);
     const before = e.surface([], base);
@@ -123,7 +123,7 @@ test('patch() agrees with a full recomputation', { skip: !haveData && 'no web/da
 
 test('reachFrom() gives the time of the maps, and pathTo() walks the cost it reports', { skip: !haveData && 'no web/data/' }, async () => {
   const e = await engine(), m = e.m;
-  for (const code of ['eczane', 'otobus', 'park']) {
+  for (const code of ['pharmacy', 'bus', 'park']) {
     const c = await e.costs(code), map = e.surface([], c).minutes;
     let n = 0, seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
